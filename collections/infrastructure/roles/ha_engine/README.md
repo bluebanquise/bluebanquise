@@ -44,7 +44,7 @@ options are applied:
 
 | Variable | Required | Description |
 |---|---|---|
-| `ha_engine_declaration` | yes | List, one entry per Pacemaker group the role owns. Entry keys: `group` (string, `''` = ungrouped), `resources` (list of `{id, type, arguments, append}`), optional `after` (list of resource ids that must already be members of the group; also the join anchor for the first member). `type` without `:` is normalized to `ocf:heartbeat:<type>`. |
+| `ha_engine_declaration` | yes | List, one entry per Pacemaker group the role owns. Entry keys: `group` (string, `''` = ungrouped), `resources` (list of `{id, type, arguments, append}`), optional `after` (list of resource ids that must already be members of the group; also the join anchor for the first member). `type` without `:` is normalized to `ocf:heartbeat:<type>`. An empty list (or null) does nothing. |
 | `ha_engine_owner` | no | Label used in validation messages and task output (use the role name). |
 | `ha_engine_register` | no | Register the declared resources. Defaults to `bb_ha_start_services`, or `false`: true only in an HA playbook after bootstrap. |
 | `ha_engine_cluster_group` | no | Inventory group of the HA management nodes; only its first host (the cluster writer) registers. Default `ha_management`. |
