@@ -41,6 +41,14 @@ podman_conf_events_logger: 'file'
 podman_conf_namespace: ''
 
 ####################
+# Network section
+####################
+# network mode for the registry container
+# if not set, the default network mode is used
+# (the '--net' option is omitted in the 'podman run' command)
+podman_network_mode:
+
+####################
 # Storage section
 ####################
 # storage driver for podman

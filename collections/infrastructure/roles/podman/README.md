@@ -142,6 +142,7 @@ where the paths in `podman_registry_crt_path` and `podman_registry_key_path` mus
 
 ## Changelog
 
+* 2.1.4: Use podman default network mode on RedHat 10, while still using slirp4netns on other RedHat versions <loic.guibart@bull.com>
 * 2.1.3: Add podmansh timeout variable <rafael.fonseca@bull.com>
 * 2.1.1: Fix systemd for registry service to allow rc=2, use recommended Type=forking
 * 2.1.0: Add support for TLS encryption in local registry. Neo Team <dl-fr-bds-hpc-neocore@eviden.com>
