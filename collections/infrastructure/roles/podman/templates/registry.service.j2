@@ -9,8 +9,11 @@ Environment=PODMAN_SYSTEMD_UNIT=%n
 Restart=on-failure
 TimeoutStopSec=62
 ExecStartPre=/bin/rm -f %t/%n.ctr-id
-ExecStart=/usr/bin/podman run --net=slirp4netns --cidfile=%t/%n.ctr-id --conmon-pidfile %t/podman_registry.pid \
+ExecStart=/usr/bin/podman run --cidfile=%t/%n.ctr-id --conmon-pidfile %t/podman_registry.pid \
  --detach --rm --replace --name=registry --privileged -p {{ podman_local_registry_port }}:5000 \
+{% if podman_network_mode is defined and podman_network_mode is not none %}
+ --net={{ podman_network_mode }} \
+{% endif %}
  -v /var/lib/registry:{{ podman_local_registry_dir }} \
 {% if podman_registry_enable_encryption %}
  --secret smc_registry_key --secret smc_registry_crt \

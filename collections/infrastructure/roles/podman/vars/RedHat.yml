@@ -3,3 +3,4 @@ podman_packages_to_install:
   - podman
   # optionnal
   - podman-compose
+podman_network_mode: slirp4netns
