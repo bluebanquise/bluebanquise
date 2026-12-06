@@ -38,15 +38,10 @@ a { color: var(--blue-ink); }
 a:hover { color: var(--blue); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3em; }
 
-/* Header and footer, in the spirit of the website */
-.site-header { border-bottom: 1px solid var(--line); box-shadow: 0 2px 6px rgba(16, 42, 67, 0.05); background: #fff; }
-.site-header .inner { max-width: 1080px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.site-header img { height: 44px; display: block; }
-.site-header nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.site-header nav a { color: var(--ink-2); text-decoration: none; font-size: 1.05rem; }
-.site-header nav a:hover, .site-header nav a.active { color: var(--blue); }
+/* Footer */
 .site-footer { background: #0a0a0a; color: #f5f5f5; padding: 40px 16px; margin-top: 64px; }
 .site-footer .inner { max-width: 1080px; margin: 0 auto; }
+.site-footer a { color: #f5f5f5; }
 
 /* Layout */
 main { max-width: 860px; margin: 0 auto; padding: 0 16px; }
@@ -129,6 +124,13 @@ figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
 .dg .wireb { stroke: var(--blue); stroke-width: 2.2; fill: none; }
 .dg .bus { stroke: var(--ink-2); stroke-width: 3.5; }
 
+.dg .t2 { font-weight: 600; font-size: 13px; }
+.dg .boxw { fill: var(--warn-soft); stroke: var(--warn-line); stroke-width: 1.5; }
+.dg .boxo { fill: #fff; stroke: var(--blue); stroke-width: 2.2; }
+.file { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; font-size: 0.9rem; margin: 26px 0 6px; color: var(--ink-2); }
+pre.code { background: #f6f8fa; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; font-size: 0.8rem; line-height: 1.5; margin: 0 0 18px; }
+pre.code code { background: none; border: 0; padding: 0; font-size: inherit; }
+pre.code .c { color: #637381; }
 /* Bar charts */
 .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
 @media (max-width: 720px) { .charts { grid-template-columns: 1fr; } }
@@ -145,23 +147,6 @@ figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
 </style>
 </head>
 <body>
-
-<header class="site-header">
-  <div class="inner">
-    <a href="https://bluebanquise.com"><img src="/images/BlueBanquise_logo_large_2.svg" alt="BlueBanquise, an Ansible stack"></a>
-    <nav>
-      <a href="/index.html">Home</a>
-      <a href="/collections.html">Collections</a>
-      <a href="/tutorials.html">Tutorials</a>
-      <a href="/stack.html">Stack</a>
-      <a href="/resources.html">Resources</a>
-      <a class="active" href="/studies.html">Studies</a>
-      <a href="/clusters.html">Clusters</a>
-      <a href="/about.html">About</a>
-      <a href="https://github.com/bluebanquise/bluebanquise" target="_blank">GitHub</a>
-    </nav>
-  </div>
-</header>
 
 <main>
 
@@ -202,6 +187,7 @@ figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
     <li><a href="#step2">Step 2: trying them for real</a></li>
     <li><a href="#step3">Step 3: scalability, reliability, simplicity</a></li>
     <li><a href="#recommendations">Conclusion and recommendations</a></li>
+    <li><a href="#appendix">Appendix: the bbdl dracut module</a></li>
   </ol>
 </nav>
 
@@ -341,6 +327,101 @@ can switch servers without noticing. The nodes still see a plain directory tree 
 <p>In every block transport, all nodes share <strong>one read-only image per version</strong>,
 and each node keeps its own changes in a RAM overlay. Sharing a block device between many machines
 is safe here because nothing ever writes to it.</p>
+
+<h3>Layer by layer</h3>
+<p>Here is how the three main options stack up, from the hardware to the root filesystem the node
+runs on. The image server is on the left, the diskless node on the right, the network in between.
+Blue layers are read-only images; amber layers are what the node keeps in its RAM.</p>
+
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 328" role="img" aria-labelledby="lnTitle">
+<title id="lnTitle">livenet, today: the whole image is downloaded into the node RAM at boot</title>
+<defs><marker id="lnTitle-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#108bde"/></marker></defs>
+<rect class="boxs" x="20" y="238" width="240" height="44" rx="6"/><text class="t2" x="140" y="257" text-anchor="middle">Hardware</text><text class="m" x="140" y="273" text-anchor="middle">CPU, RAM, disks</text>
+<rect class="box" x="20" y="186" width="240" height="44" rx="6"/><text class="t2" x="140" y="205" text-anchor="middle">Network</text><text class="m" x="140" y="221" text-anchor="middle">Ethernet, HTTP (port 80)</text>
+<rect class="box" x="20" y="134" width="240" height="44" rx="6"/><text class="t2" x="140" y="153" text-anchor="middle">Apache</text><text class="m" x="140" y="169" text-anchor="middle">HTTP server of pxe_stack</text>
+<rect class="boxb" x="20" y="82" width="240" height="44" rx="6"/><text class="t2" x="140" y="101" text-anchor="middle">Image, read-only</text><text class="m" x="140" y="117" text-anchor="middle">squashfs.img (XFS image inside)</text>
+<rect class="boxs" x="460" y="238" width="280" height="44" rx="6"/><text class="t2" x="600" y="257" text-anchor="middle">Hardware</text><text class="m" x="600" y="273" text-anchor="middle">CPU, RAM, no disk</text>
+<rect class="box" x="460" y="186" width="280" height="44" rx="6"/><text class="t2" x="600" y="205" text-anchor="middle">Network</text><text class="m" x="600" y="221" text-anchor="middle">Ethernet; DHCP, iPXE, initramfs</text>
+<rect class="boxw" x="460" y="134" width="280" height="44" rx="6"/><text class="t2" x="600" y="153" text-anchor="middle">Whole image in RAM</text><text class="m" x="600" y="169" text-anchor="middle">squashfs.img downloaded by dracut livenet</text>
+<rect class="boxb" x="460" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="528" y="101" text-anchor="middle">XFS, read-only</text><text class="m" x="528" y="117" text-anchor="middle">rootfs.img, loop</text>
+<rect class="boxw" x="604.0" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="672" y="101" text-anchor="middle">Snapshot</text><text class="m" x="672" y="117" text-anchor="middle">copy-on-write, in RAM</text>
+<rect class="boxo" x="460" y="30" width="280" height="44" rx="6"/><text class="t2" x="600" y="49" text-anchor="middle">/ (root filesystem)</text><text class="m" x="600" y="65" text-anchor="middle">device-mapper snapshot device</text>
+<line class="wireb" x1="260" y1="208.0" x2="458" y2="208.0" marker-end="url(#lnTitle-arr)"/>
+<text class="t2" x="360" y="198.0" text-anchor="middle">HTTP</text>
+<text class="m" x="360" y="230.0" text-anchor="middle">the whole image, once per boot</text>
+<text class="m" x="360" y="245.0" text-anchor="middle">CUDA image: 4.3 GB per node</text>
+<text class="t" x="140" y="308" text-anchor="middle">Image server</text>
+<text class="t" x="600" y="308" text-anchor="middle">Diskless node</text>
+</svg>
+  </div>
+  <figcaption><strong>livenet, as today's tool does it.</strong> The node downloads the whole
+  compressed image into its RAM at boot, then dracut mounts the XFS filesystem stored inside it and
+  puts a device-mapper snapshot on top for the node's changes (dracut can use overlayfs instead,
+  as we did in the lab). Nothing more travels after boot, but the whole image stays in RAM: 4.6 GB
+  for the CUDA image.</figcaption>
+</figure>
+
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 328" role="img" aria-labelledby="nfsTitle">
+<title id="nfsTitle">NFS with overlay: the node reads the files it needs from a read-only export</title>
+<defs><marker id="nfsTitle-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#108bde"/></marker></defs>
+<rect class="boxs" x="20" y="238" width="240" height="44" rx="6"/><text class="t2" x="140" y="257" text-anchor="middle">Hardware</text><text class="m" x="140" y="273" text-anchor="middle">CPU, RAM, disks</text>
+<rect class="box" x="20" y="186" width="240" height="44" rx="6"/><text class="t2" x="140" y="205" text-anchor="middle">Network</text><text class="m" x="140" y="221" text-anchor="middle">Ethernet, TCP 2049 and 20048</text>
+<rect class="box" x="20" y="134" width="240" height="44" rx="6"/><text class="t2" x="140" y="153" text-anchor="middle">Linux NFS server</text><text class="m" x="140" y="169" text-anchor="middle">nfsd, NFSv3 read-only export, fixed fsid</text>
+<rect class="boxb" x="20" y="82" width="240" height="44" rx="6"/><text class="t2" x="140" y="101" text-anchor="middle">Shared image, read-only</text><text class="m" x="140" y="117" text-anchor="middle">image.erofs, mounted and exported</text>
+<rect class="boxs" x="460" y="238" width="280" height="44" rx="6"/><text class="t2" x="600" y="257" text-anchor="middle">Hardware</text><text class="m" x="600" y="273" text-anchor="middle">CPU, RAM, no disk</text>
+<rect class="box" x="460" y="186" width="280" height="44" rx="6"/><text class="t2" x="600" y="205" text-anchor="middle">Network</text><text class="m" x="600" y="221" text-anchor="middle">Ethernet; DHCP, iPXE, initramfs</text>
+<rect class="box" x="460" y="134" width="280" height="44" rx="6"/><text class="t2" x="600" y="153" text-anchor="middle">NFS client</text><text class="m" x="600" y="169" text-anchor="middle">NFSv3, read-only, hard mount, long cache</text>
+<rect class="boxb" x="460" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="528" y="101" text-anchor="middle">Tree, read-only</text><text class="m" x="528" y="117" text-anchor="middle">read on demand</text>
+<rect class="boxw" x="604.0" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="672" y="101" text-anchor="middle">tmpfs</text><text class="m" x="672" y="117" text-anchor="middle">read-write, in RAM</text>
+<rect class="boxo" x="460" y="30" width="280" height="44" rx="6"/><text class="t2" x="600" y="49" text-anchor="middle">overlayfs = /</text><text class="m" x="600" y="65" text-anchor="middle">the root filesystem, writable</text>
+<line class="wireb" x1="260" y1="208.0" x2="458" y2="208.0" marker-end="url(#nfsTitle-arr)"/>
+<text class="t2" x="360" y="198.0" text-anchor="middle">NFSv3</text>
+<text class="m" x="360" y="230.0" text-anchor="middle">only the files it reads,</text>
+<text class="m" x="360" y="245.0" text-anchor="middle">sent uncompressed</text>
+<text class="m" x="360" y="260.0" text-anchor="middle">CUDA image: 74 MB at boot</text>
+<text class="t" x="140" y="308" text-anchor="middle">Image server</text>
+<text class="t" x="600" y="308" text-anchor="middle">Diskless node</text>
+</svg>
+  </div>
+  <figcaption><strong>Read-only NFS with an overlay.</strong> The node mounts the image as a
+  read-only directory tree and puts overlayfs on top, with a small tmpfs for its changes. Files
+  are read when used, and stay in the page cache, which the kernel can reclaim. Every server
+  exports the same EROFS file with the same <code>fsid</code>, so a node can switch servers.</figcaption>
+</figure>
+
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 328" role="img" aria-labelledby="nvmeTitle">
+<title id="nvmeTitle">NVMe/TCP with overlay: the node reads the blocks it needs from a shared read-only namespace</title>
+<defs><marker id="nvmeTitle-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#108bde"/></marker></defs>
+<rect class="boxs" x="20" y="238" width="240" height="44" rx="6"/><text class="t2" x="140" y="257" text-anchor="middle">Hardware</text><text class="m" x="140" y="273" text-anchor="middle">CPU, RAM, disks</text>
+<rect class="box" x="20" y="186" width="240" height="44" rx="6"/><text class="t2" x="140" y="205" text-anchor="middle">Network</text><text class="m" x="140" y="221" text-anchor="middle">Ethernet, TCP 4420</text>
+<rect class="box" x="20" y="134" width="240" height="44" rx="6"/><text class="t2" x="140" y="153" text-anchor="middle">Linux NVMe target</text><text class="m" x="140" y="169" text-anchor="middle">nvmet-tcp, in the kernel (configfs)</text>
+<rect class="boxb" x="20" y="82" width="240" height="44" rx="6"/><text class="t2" x="140" y="101" text-anchor="middle">Shared image, read-only</text><text class="m" x="140" y="117" text-anchor="middle">image.erofs = NVMe namespace 1</text>
+<rect class="boxs" x="460" y="238" width="280" height="44" rx="6"/><text class="t2" x="600" y="257" text-anchor="middle">Hardware</text><text class="m" x="600" y="273" text-anchor="middle">CPU, RAM, no disk</text>
+<rect class="box" x="460" y="186" width="280" height="44" rx="6"/><text class="t2" x="600" y="205" text-anchor="middle">Network</text><text class="m" x="600" y="221" text-anchor="middle">Ethernet; DHCP, iPXE, initramfs</text>
+<rect class="box" x="460" y="134" width="280" height="44" rx="6"/><text class="t2" x="600" y="153" text-anchor="middle">NVMe/TCP host</text><text class="m" x="600" y="169" text-anchor="middle">native multipath: /dev/nvme0n1</text>
+<rect class="boxb" x="460" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="528" y="101" text-anchor="middle">EROFS, read-only</text><text class="m" x="528" y="117" text-anchor="middle">read on demand</text>
+<rect class="boxw" x="604.0" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="672" y="101" text-anchor="middle">tmpfs</text><text class="m" x="672" y="117" text-anchor="middle">read-write, in RAM</text>
+<rect class="boxo" x="460" y="30" width="280" height="44" rx="6"/><text class="t2" x="600" y="49" text-anchor="middle">overlayfs = /</text><text class="m" x="600" y="65" text-anchor="middle">the root filesystem, writable</text>
+<line class="wireb" x1="260" y1="208.0" x2="458" y2="208.0" marker-end="url(#nvmeTitle-arr)"/>
+<text class="t2" x="360" y="198.0" text-anchor="middle">NVMe/TCP</text>
+<text class="m" x="360" y="230.0" text-anchor="middle">only the blocks it reads,</text>
+<text class="m" x="360" y="245.0" text-anchor="middle">sent compressed</text>
+<text class="m" x="360" y="260.0" text-anchor="middle">CUDA image: 43 MB at boot</text>
+<text class="t" x="140" y="308" text-anchor="middle">Image server</text>
+<text class="t" x="600" y="308" text-anchor="middle">Diskless node</text>
+</svg>
+  </div>
+  <figcaption><strong>NVMe/TCP with an overlay.</strong> The same EROFS file is exported as a
+  block device. The node mounts it read-only and puts the same overlay on top. Blocks travel
+  compressed and the node decompresses them. With two servers, the node sees one disk with two
+  paths, and the kernel switches paths when a server fails.</figcaption>
+</figure>
 
 <!-- ===================================================================== -->
 <h2 id="step2"><span class="step">Step 2</span><br>Trying them for real</h2>
@@ -796,10 +877,285 @@ end, the hot fix procedure, the multi-architecture workflow), and to every BlueB
 took the time to tell us what hurt with diskless nodes. This study exists because of your
 feedback. We hope it helps, and we would love to hear your thoughts.</div>
 
+<!-- ===================================================================== -->
+<h2 id="appendix">Appendix: the bbdl dracut module</h2>
+
+<p>All the boots of this study, on the four distributions and the three architectures, went
+through one small dracut module, <code>bbdl</code> (BlueBanquise diskless). It is a prototype
+written for the study: it will be reworked for the new tool (names such as
+<code>nqn.2026-12.lab.bblab</code> and <code>/srv/dl/export</code> come from our lab), but it shows
+how little is needed. We share it here under the MIT license, like the rest of BlueBanquise.</p>
+
+<p>dracut runs it in three parts:</p>
+<ul>
+  <li><code>module-setup.sh</code> tells dracut what to put in the initramfs: the kernel modules
+  (overlay, erofs, squashfs, NFS, NVMe/TCP, iSCSI, NBD, multipath) and the tools of each
+  transport.</li>
+  <li><code>bbdl-cmdline.sh</code> claims <code>root=bbdl</code> and queues the real work until the
+  network is up.</li>
+  <li><code>bbdl-root.sh</code> attaches the image through the chosen transport, mounts it
+  read-only, builds the overlay, and writes the node's hostname.</li>
+</ul>
+
+<p>The node gets its parameters from the kernel command line that iPXE passes, for example:</p>
+<pre class="code"><code>root=bbdl rd.neednet=1 ip=dhcp bbdl.transport=nvme
+bbdl.servers=10.20.0.1,10.20.0.2 bbdl.image=cluster-image-v3 bbdl.hostname=${hostname}</code></pre>
+
+<p>The overlay itself, the part that keeps the image out of the node's RAM, is three lines: a
+tmpfs for the node's changes, and overlayfs to merge it with the read-only image mounted on
+<code>$LOWER</code>. dracut then switches to <code>$NEWROOT</code> and the node boots on it.</p>
+<pre class="code"><code>mount -t tmpfs -o mode=0755,size=&quot;$overlay_size&quot; bbdl-rw $RW
+mkdir -p $RW/upper $RW/work
+mount -t overlay -o lowerdir=$LOWER,upperdir=$RW/upper,workdir=$RW/work bbdl-root &quot;$NEWROOT&quot; || exit 1</code></pre>
+
+<p>The complete module, as used for the final measures (installed in the image as
+<code>/usr/lib/dracut/modules.d/95bbdl/</code>, and enabled with
+<code>add_dracutmodules+=" bbdl "</code> in the dracut configuration):</p>
+
+<div class="file">module-setup.sh</div>
+<pre class="code"><code><span class="c">#!/bin/bash</span>
+<span class="c"># bbdl: BlueBanquise diskless root. Attaches a read-only image (NFS tree,</span>
+<span class="c"># EROFS/squashfs file downloaded into RAM, or EROFS block device over NVMe/TCP,</span>
+<span class="c"># iSCSI or NBD) and puts a tmpfs overlay on top of it as the root filesystem.</span>
+<span class="c"># Kernel command line: root=bbdl bbdl.transport=... (see bbdl-root.sh).</span>
+
+check() {
+<span class="c">    # Only when asked (dracut.conf add_dracutmodules+=&quot; bbdl &quot;).</span>
+    return 255
+}
+
+depends() {
+    echo network
+}
+
+installkernel() {
+    hostonly=&#x27;&#x27; instmods overlay erofs squashfs loop \
+        nfs nfsv3 nfsv4 sunrpc \
+        nvme-tcp nvme-fabrics \
+        nbd \
+        iscsi_tcp libiscsi_tcp \
+        dm-multipath dm-round-robin dm-service-time
+}
+
+install() {
+    inst_multiple -o mount.nfs mount.nfs4 nvme nbd-client iscsistart curl blkid losetup \
+        multipath multipathd
+    inst_multiple ip awk sed grep mount umount mkdir sleep date cat head tr wc cut ls mountpoint readlink
+<span class="c">    # libtirpc (mount.nfs) resolves &quot;tcp&quot; through /etc/protocols.</span>
+    inst_multiple -o /etc/protocols /etc/services /etc/netconfig
+    inst_hook cmdline 90 &quot;$moddir/bbdl-cmdline.sh&quot;
+    inst_script &quot;$moddir/bbdl-root.sh&quot; /sbin/bbdl-root
+}</code></pre>
+
+<div class="file">bbdl-cmdline.sh</div>
+<pre class="code"><code><span class="c">#!/bin/sh</span>
+<span class="c"># root=bbdl: the root filesystem is assembled by /sbin/bbdl-root, from the</span>
+<span class="c"># initqueue, once the network is up (rd.neednet=1 ip=dhcp).</span>
+
+[ &quot;$root&quot; = &quot;bbdl&quot; ] || return 0
+
+rootok=1
+mkdir -p /run/bbdl
+/sbin/initqueue --settled --unique --name bbdl-root /sbin/bbdl-root
+echo &#x27;[ -e /run/bbdl/done ]&#x27; &gt; &quot;$hookdir/initqueue/finished/bbdl.sh&quot;</code></pre>
+
+<div class="file">bbdl-root.sh</div>
+<pre class="code"><code><span class="c">#!/bin/sh</span>
+<span class="c"># Assemble the diskless root, called by the initqueue until it succeeds.</span>
+<span class="c">#</span>
+<span class="c"># Kernel command line:</span>
+<span class="c">#   root=bbdl rd.neednet=1 ip=dhcp</span>
+<span class="c">#   bbdl.transport=nfs|http-ram|nvme|iscsi|nbd</span>
+<span class="c">#   bbdl.servers=10.20.0.1[,10.20.0.2]   servers or VIPs, in preference order</span>
+<span class="c">#   bbdl.image=&lt;name&gt;                    image name (NFS path, file, LUN, namespace, export)</span>
+<span class="c">#   bbdl.format=erofs|squashfs           http-ram only, default erofs</span>
+<span class="c">#   bbdl.nfsopts=&lt;mount options&gt;         nfs only, default below</span>
+<span class="c">#   bbdl.overlay_size=&lt;tmpfs size&gt;       default 50%</span>
+<span class="c">#   bbdl.readahead=&lt;KB&gt;                  block transports, default 128</span>
+<span class="c">#   bbdl.nvme_queues=&lt;n&gt;                 nvme only, I/O queues (TCP connections) per server</span>
+<span class="c">#   bbdl.hostname=&lt;name&gt;                 written to /etc/hostname of the overlay</span>
+<span class="c">#</span>
+<span class="c"># Result: /run/bbdl/lower (read-only image), /run/bbdl/rw (tmpfs upper and</span>
+<span class="c"># work dirs), overlay mounted on $NEWROOT. Timings in /run/bbdl/timings.</span>
+
+. /lib/dracut-lib.sh
+
+[ -e /run/bbdl/done ] &amp;&amp; exit 0
+ip -4 -o addr show scope global | grep -q inet || exit 1
+
+transport=$(getarg bbdl.transport=)
+servers=$(getarg bbdl.servers=)
+image=$(getarg bbdl.image=)
+format=$(getarg bbdl.format=)
+format=${format:-erofs}
+overlay_size=$(getarg bbdl.overlay_size=)
+overlay_size=${overlay_size:-50%}
+nvme_queues=$(getarg bbdl.nvme_queues=)
+nfsopts=$(getarg bbdl.nfsopts=)
+nfsopts=${nfsopts:-ro,vers=3,proto=tcp,port=2049,mountport=20048,mountproto=tcp,nolock,nocto,actimeo=3600,hard}
+servers=$(echo &quot;$servers&quot; | tr &#x27;,&#x27; &#x27; &#x27;)
+first=${servers%% *}
+
+LOWER=/run/bbdl/lower
+RW=/run/bbdl/rw
+mkdir -p $LOWER $RW
+timing() { echo &quot;$(date +%s.%N) $*&quot; &gt;&gt; /run/bbdl/timings; }
+timing start transport=$transport image=$image servers=&quot;$servers&quot;
+
+<span class="c"># Wait for a block device to appear, print it.</span>
+wait_dev() {
+    i=0
+    while [ $i -lt 60 ]; do
+        dev=$(eval &quot;$1&quot;)
+        [ -n &quot;$dev&quot; ] &amp;&amp; [ -b &quot;$dev&quot; ] &amp;&amp; { echo &quot;$dev&quot;; return 0; }
+        sleep 0.5
+        i=$((i + 1))
+    done
+    return 1
+}
+
+case &quot;$transport&quot; in
+    nfs)
+<span class="c">        # Tree exported read-only, at /srv/dl/export/&lt;image&gt; on every server.</span>
+        modprobe nfs
+        mount -t nfs -o &quot;$nfsopts&quot; &quot;$first:/srv/dl/export/$image&quot; $LOWER || exit 1
+        ;;
+    http-ram)
+<span class="c">        # Whole image downloaded into RAM (today&#x27;s livenet behaviour). Its own</span>
+<span class="c">        # tmpfs: /run is small in the initramfs (20% of RAM with systemd), a</span>
+<span class="c">        # 1.3 GB image does not fit on a 4 GB node.</span>
+        mkdir -p /run/bbdl/ram
+        mountpoint -q /run/bbdl/ram || mount -t tmpfs -o mode=0700,size=90% bbdl-ram /run/bbdl/ram
+        for s in $servers; do
+            curl -fsS -o /run/bbdl/ram/image &quot;http://$s/images/$image.$format&quot; &amp;&amp; break
+        done
+        [ -s /run/bbdl/ram/image ] || exit 1
+        timing downloaded
+        if [ &quot;$format&quot; = &quot;erofs&quot; ]; then
+            mount -t erofs -o ro /run/bbdl/ram/image $LOWER || exit 1
+        else
+            mount -t squashfs -o ro,loop /run/bbdl/ram/image $LOWER || exit 1
+        fi
+        ;;
+    nvme)
+<span class="c">        # One namespace per image, same subsystem NQN and namespace UUID on</span>
+<span class="c">        # every server: native NVMe multipath merges the paths.</span>
+        modprobe nvme-tcp
+        [ -s /etc/nvme/hostnqn ] || { mkdir -p /etc/nvme; nvme gen-hostnqn &gt; /etc/nvme/hostnqn; }
+<span class="c">        # Connected paths are remembered: this script may run several times.</span>
+        for s in $servers; do
+            [ -e &quot;/run/bbdl/path.$s&quot; ] &amp;&amp; continue
+<span class="c">            # One TCP connection per I/O queue, one queue per CPU by default:</span>
+<span class="c">            # a 128-core node opens 129 per server. bbdl.nvme_queues limits it.</span>
+            nvme connect -t tcp -a &quot;$s&quot; -s 4420 -n &quot;nqn.2026-12.lab.bblab:$image&quot; ${nvme_queues:+-i $nvme_queues} \
+                &amp;&amp; &gt; &quot;/run/bbdl/path.$s&quot; || warn &quot;bbdl: nvme connect $s failed&quot;
+        done
+        dev=$(wait_dev &#x27;ls /dev/nvme*n1 2&gt;/dev/null | head -1&#x27;) || exit 1
+        mount -t erofs -o ro &quot;$dev&quot; $LOWER || exit 1
+        ;;
+    iscsi)
+<span class="c">        # One LUN per image, same target name on every server, dm-multipath</span>
+<span class="c">        # on top.</span>
+        modprobe iscsi_tcp
+<span class="c">        # A name per node: the target treats a second login under the same</span>
+<span class="c">        # initiator name as a session reinstatement and drops the first node</span>
+<span class="c">        # (seen in a boot storm: every node was &quot;localhost&quot; in the initramfs).</span>
+        id=$(getarg bbdl.hostname=)
+        [ -n &quot;$id&quot; ] || id=$(cat /sys/class/net/e*/address 2&gt; /dev/null | head -1 | tr -d :)
+        initiator=&quot;iqn.2026-12.lab.bblab:$id&quot;
+        for s in $servers; do
+            [ -e &quot;/run/bbdl/path.$s&quot; ] &amp;&amp; continue
+<span class="c">            # Dead target detection by NOP-Out every 5 s (Leap 16&#x27;s iscsid.conf</span>
+<span class="c">            # disables it: a crash then stalls 50 s). The recovery timeout is</span>
+<span class="c">            # multipath&#x27;s (fast_io_fail_tmo, 5 s by default, set in sysfs).</span>
+            iscsistart -i &quot;$initiator&quot; -t &quot;iqn.2026-12.lab.bblab:$image&quot; -g 1 -a &quot;$s&quot; -p 3260 \
+                -P &quot;node.conn[0].timeo.noop_out_interval=5&quot; -P &quot;node.conn[0].timeo.noop_out_timeout=5&quot; \
+                &amp;&amp; &gt; &quot;/run/bbdl/path.$s&quot; || warn &quot;bbdl: iscsi login $s failed&quot;
+        done
+<span class="c">        # dm-multipath always, even with one server: the distribution&#x27;s</span>
+<span class="c">        # multipathd may claim the disk anyway (Leap 16 does), and a second</span>
+<span class="c">        # server can be added later. Default settings ignore a WWID they never</span>
+<span class="c">        # saw: take every path. No path left: queue the I/O until one comes</span>
+<span class="c">        # back, like an NFS hard mount (the LIO default fails it after 60 s:</span>
+<span class="c">        # I/O errors on the root). The same file goes to the node (below).</span>
+        mkdir -p /etc/multipath
+        printf &#x27;defaults {\n    find_multipaths no\n    user_friendly_names yes\n}\noverrides {\n    no_path_retry queue\n}\n&#x27; &gt; /etc/multipath.conf
+        modprobe dm-multipath
+        modprobe dm-round-robin
+        multipathd reconfigure &gt; /dev/null 2&gt;&amp;1 || true
+        multipath -v1 &gt; /dev/null 2&gt;&amp;1
+<span class="c">        # The map on top of the iSCSI disk, whatever its name.</span>
+        iscsi_map() {
+            for p in /dev/disk/by-path/*iscsi*; do
+                [ -e &quot;$p&quot; ] || continue
+                d=$(readlink -f &quot;$p&quot;); d=${d##*/}
+                h=$(ls &quot;/sys/block/$d/holders&quot; 2&gt; /dev/null | head -1)
+                [ -n &quot;$h&quot; ] &amp;&amp; { echo &quot;/dev/$h&quot;; return 0; }
+            done
+            multipath -v1 &gt; /dev/null 2&gt;&amp;1
+        }
+        dev=$(wait_dev iscsi_map) || exit 1
+        mount -t erofs -o ro &quot;$dev&quot; $LOWER || exit 1
+        ;;
+    nbd)
+        modprobe nbd
+<span class="c">        # Netlink mode: the kernel owns the connection, nbd-client exits. It is</span>
+<span class="c">        # not reconnected if the server dies (I/O errors after the kernel&#x27;s</span>
+<span class="c">        # dead connection timeout). The ioctl mode (-nonetlink -persist)</span>
+<span class="c">        # would reconnect, but its daemon dies with the initramfs services.</span>
+        [ -e /run/bbdl/path.nbd ] || { nbd-client &quot;$first&quot; 10809 /dev/nbd0 -N &quot;$image&quot; -readonly &amp;&amp; &gt; /run/bbdl/path.nbd; } || exit 1
+        dev=/dev/nbd0
+        mount -t erofs -o ro $dev $LOWER || exit 1
+        ;;
+    *)
+        warn &quot;bbdl: unknown transport &#x27;$transport&#x27;&quot;
+        exit 1
+        ;;
+esac
+<span class="c"># Block transports: a fixed read-ahead. LIO advertises an 8 MB optimal I/O</span>
+<span class="c"># size, the kernel then reads ahead 16 MB: 400 MB read at boot of the CUDA</span>
+<span class="c"># image instead of 45.</span>
+if [ -n &quot;$dev&quot; ] &amp;&amp; [ -e &quot;/sys/block/${dev##*/}/queue/read_ahead_kb&quot; ]; then
+    readahead=$(getarg bbdl.readahead=)
+    echo &quot;${readahead:-128}&quot; &gt; &quot;/sys/block/${dev##*/}/queue/read_ahead_kb&quot;
+fi
+timing lower-mounted
+
+mount -t tmpfs -o mode=0755,size=&quot;$overlay_size&quot; bbdl-rw $RW
+mkdir -p $RW/upper $RW/work
+mount -t overlay -o lowerdir=$LOWER,upperdir=$RW/upper,workdir=$RW/work bbdl-root &quot;$NEWROOT&quot; || exit 1
+timing root-mounted
+
+<span class="c"># Node identity: the image is generic. The hostname comes from the boot</span>
+<span class="c"># script (iPXE knows the DHCP one), so it is the same on every distribution</span>
+<span class="c"># whatever manages the network.</span>
+hostname=$(getarg bbdl.hostname=)
+[ -n &quot;$hostname&quot; ] &amp;&amp; echo &quot;$hostname&quot; &gt; &quot;$NEWROOT/etc/hostname&quot;
+if [ &quot;$transport&quot; = &quot;iscsi&quot; ]; then
+    [ -e /etc/multipath.conf ] &amp;&amp; cp /etc/multipath.conf &quot;$NEWROOT/etc/multipath.conf&quot;
+<span class="c">    # Sessions opened here are not managed by anyone after switch root: a</span>
+<span class="c">    # lost path would never come back. The node&#x27;s iscsid adopts them at its</span>
+<span class="c">    # start (no node record needed: &quot;default and currently negotiated</span>
+<span class="c">    # values&quot;), and multipathd reinstates the paths. Neither is started by</span>
+<span class="c">    # default on every distribution: wanted here. The NOP-Out settings come</span>
+<span class="c">    # from iscsid.conf at the adoption (Leap 16: disabled). No discovery and</span>
+<span class="c">    # no restart of iscsid at boot: that raced with the adoption (re-login</span>
+<span class="c">    # cut in the middle, root lost on Rocky 10).</span>
+    mkdir -p &quot;$NEWROOT/etc/iscsi&quot; &quot;$NEWROOT/etc/systemd/system/multi-user.target.d&quot;
+    echo &quot;InitiatorName=$initiator&quot; &gt; &quot;$NEWROOT/etc/iscsi/initiatorname.iscsi&quot;
+    [ -f &quot;$NEWROOT/etc/iscsi/iscsid.conf&quot; ] &amp;&amp; sed -i -E \
+        -e &#x27;s/^#? *(node\.conn\[0\]\.timeo\.noop_out_(interval|timeout)) *=.*/\1 = 5/&#x27; \
+        &quot;$NEWROOT/etc/iscsi/iscsid.conf&quot;
+    printf &#x27;[Unit]\nWants=iscsid.service multipathd.service\n&#x27; \
+        &gt; &quot;$NEWROOT/etc/systemd/system/multi-user.target.d/bbdl-iscsi.conf&quot;
+fi
+: &gt; /run/bbdl/done
+exit 0</code></pre>
+
 </main>
 
 <footer class="site-footer">
-  <div class="inner">This website is under MIT license.</div>
+  <div class="inner">BlueBanquise diskless study, December 2026 · <a href="https://bluebanquise.com">bluebanquise.com</a> · MIT license.</div>
 </footer>
 
 </body>
