@@ -2,6 +2,11 @@ Thank you for opening a pull request. This helps a lot! :hearts:
 
 :point_down: Please read the bellow instructions to ease the review process. :point_down:
 
+## Read the contribution code
+
+Please read the CONTRIBUTING.md file first, **especially the license part**.
+By opening a PR, you agree to it.
+
 ## Describe your changes
 
 Add here a small description of your changes.
