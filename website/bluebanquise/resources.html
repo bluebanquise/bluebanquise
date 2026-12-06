@@ -243,6 +243,32 @@ html.has-navbar-fixed-top {
 
       <section class="hero">
         <div class="hero-body">
+          <h2  class="title is-4">Studies</h2>
+          Before building something new, we sometimes take the time to study the question first: we explore
+          the options, try them for real in our lab, measure, and share what we learned, including what did
+          not work. Here are these studies, in the hope they are useful to you too.
+          <table class="table is-fullwidth is-striped is-hoverable" style="margin-top: 1em;">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="/studies/diskless_study.html">Diskless</a></td>
+                <td>How to boot diskless nodes without keeping the whole image in their RAM. Options explored,
+                  tried on RHEL 10, Debian 13, Ubuntu 26.04 and openSUSE Leap 16 (x86_64, arm64 and riscv64 nodes),
+                  servers crashed on purpose, scalability extrapolated to a thousand nodes, and recommendations
+                  for the next diskless tool. December 2026.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="hero">
+        <div class="hero-body">
           <h2  class="title is-4">Repositories</h2>
           You can access packages repositories at <a href="http://bluebanquise.com/repository/releases/latest/">http://bluebanquise.com/repository/releases/latest/</a>
           <br>Note that for now, packages are not signed. If this is an issue for you, please let me know and I will try to solve that.
@@ -257,13 +283,6 @@ html.has-navbar-fixed-top {
         </div>
       </section>
 
-      <section class="hero">
-        <div class="hero-body">
-          <h2  class="title is-4">Integration</h2>
-          The whole project integration code is hosted at <a href="https://github.com/bluebanquise/bluebanquise/tree/master/integration">on github</a>.
-          <br>Packages are built using QEMU for arm64.
-        </div>
-      </section>
 
     </div>
   </section>
