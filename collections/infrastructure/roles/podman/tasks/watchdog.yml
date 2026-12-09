@@ -1,0 +1,15 @@
+---
+
+- name: Write {{ podman_watchdog_path }}
+  ansible.builtin.template:
+    src: podman-watchdog.sh.j2
+    dest: "{{ podman_watchdog_path }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create cron
+  ansible.builtin.cron:
+    name: podman-watchdog
+    minute: "*"
+    job: "/usr/bin/flock -n /tmp/podman-watchdog.lock {{ podman_watchdog_path }}"

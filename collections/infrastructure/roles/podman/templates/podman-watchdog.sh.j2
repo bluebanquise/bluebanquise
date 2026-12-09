@@ -1,0 +1,14 @@
+#!/bin/bash -x
+TIME_OF_GRACE={{ podman_watchdog_time_grace }} # Minutes
+for pod in $(podman pod list --noheading | awk '{print $2}'); do
+    state=$(podman pod list | grep -w "${pod}" | awk '{print $3}')
+    if [ "${state}" = "Degraded" ]; then
+        created_sec=$(podman pod inspect "${pod}" --format '{{ '{{' }}.Created.Unix{{ '}}' }}')
+                age_minutes=$(( ($(date +%s) - created_sec) / 60 ))
+        if [ "$age_minutes" -ge "$TIME_OF_GRACE" ]; then
+            echo "[podman-whatchdog] Deleting pod ${pod} as Degraded and age ${age_minutes}>${TIME_OF_GRACE} minutes."
+            podman pod kill -s 9 "${pod}" 2>/dev/null
+        fi
+    fi
+done
+exit 0
