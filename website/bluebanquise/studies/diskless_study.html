@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diskless Provisioning Study</title>
+<meta name="description" content="BlueBanquise study of diskless provisioning: options explored, tried on four distributions, benchmarked, and recommendations for the next diskless tool.">
+<style>
+:root {
+  --ink: #1f2933;
+  --ink-2: #3e4c59;
+  --muted: #616e7c;
+  --line: #d9e2ec;
+  --line-strong: #9fb3c8;
+  --bg: #ffffff;
+  --bg-soft: #f5f8fb;
+  --blue: #108bde;
+  --blue-ink: #0b6aa8;
+  --blue-soft: #e8f4fc;
+  --bar: #2a78d6;
+  --good: #1b7f4b;
+  --good-soft: #e6f4ec;
+  --warn-soft: #fff6e5;
+  --warn-line: #e8b75c;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: BlinkMacSystemFont, -apple-system, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+}
+a { color: var(--blue-ink); }
+a:hover { color: var(--blue); }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3em; }
+
+/* Footer */
+.site-footer { background: #0a0a0a; color: #f5f5f5; padding: 40px 16px; margin-top: 64px; }
+.site-footer .inner { max-width: 1080px; margin: 0 auto; }
+.site-footer a { color: #f5f5f5; }
+
+/* Layout */
+main { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+.hero { text-align: center; padding: 56px 0 24px; }
+.hero .kicker { color: var(--blue); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.85rem; }
+.hero h1 { font-size: 2.4rem; line-height: 1.2; margin: 10px 0 12px; font-weight: 600; }
+.hero .lead { font-size: 1.2rem; color: var(--ink-2); max-width: 680px; margin: 0 auto; }
+.byline { color: var(--muted); font-size: 0.95rem; margin-top: 18px; }
+h2 { font-size: 1.75rem; line-height: 1.25; margin: 64px 0 12px; font-weight: 600; padding-top: 8px; border-top: 3px solid var(--blue-soft); }
+h2 .step { display: inline-block; color: var(--blue); font-size: 0.9rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+h3 { font-size: 1.25rem; margin: 36px 0 8px; font-weight: 600; }
+p { margin: 0 0 16px; }
+ul, ol { padding-left: 1.3em; margin: 0 0 16px; }
+li { margin-bottom: 6px; }
+
+/* Boxes */
+.summary { background: var(--blue-soft); border-radius: var(--radius); padding: 22px 24px; margin: 28px 0 8px; }
+.summary h2 { margin: 0 0 10px; border: 0; padding: 0; font-size: 1.3rem; }
+.summary ul { margin: 0; }
+.note { background: var(--bg-soft); border-left: 4px solid var(--line-strong); border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px; margin: 20px 0; color: var(--ink-2); font-size: 0.97rem; }
+.note.good { border-left-color: var(--good); background: var(--good-soft); }
+.note.warm { border-left-color: var(--warn-line); background: var(--warn-soft); }
+.toc { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 22px; margin: 28px 0; }
+.toc strong { display: block; margin-bottom: 6px; }
+.toc ol { margin: 0; }
+
+/* Step cards */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0 8px; }
+.steps .card { border: 1px solid var(--line); border-top: 4px solid var(--blue); border-radius: var(--radius); padding: 14px 16px; background: #fff; }
+.steps .card .n { color: var(--blue); font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.steps .card h4 { margin: 4px 0 6px; font-size: 1.1rem; }
+.steps .card p { margin: 0; font-size: 0.95rem; color: var(--ink-2); }
+@media (max-width: 720px) { .steps { grid-template-columns: 1fr; } }
+
+/* Layers */
+.layers { list-style: none; padding: 0; margin: 20px 0; counter-reset: layer; }
+.layers li { counter-increment: layer; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; background: #fff; }
+.layers li::before { content: counter(layer); display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-ink); font-weight: 700; }
+.layers strong { display: block; }
+.layers span { color: var(--ink-2); font-size: 0.95rem; }
+
+/* Flow (multi-architecture) */
+.flow { list-style: none; padding: 0; margin: 20px 0; counter-reset: flow; }
+.flow li { counter-increment: flow; position: relative; padding: 12px 14px 12px 56px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; }
+.flow li::before { content: counter(flow); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+.flow .where { display: inline-block; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--blue-ink); background: var(--blue-soft); border-radius: 4px; padding: 0 6px; margin-right: 6px; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 18px 0 22px; border: 1px solid var(--line); border-radius: var(--radius); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; line-height: 1.45; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+thead th { background: var(--bg-soft); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody td:first-child { min-width: 8.5em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.best td { background: var(--good-soft); }
+.tag { display: inline-block; font-size: 0.78rem; font-weight: 600; border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+.tag.ok { background: var(--good-soft); color: var(--good); }
+.tag.ko { background: #fdecec; color: #a61b1b; }
+.tag.mid { background: var(--warn-soft); color: #8a5a00; }
+td .sub { display: block; color: var(--muted); font-size: 0.85em; }
+.muted { color: var(--muted); }
+caption { caption-side: bottom; text-align: left; padding: 8px 12px; color: var(--muted); font-size: 0.85rem; }
+
+/* Figures */
+figure { margin: 26px 0; }
+figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; background: #fff; }
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.dg text { font-family: inherit; fill: var(--ink); font-size: 13px; }
+.dg .t { font-weight: 600; font-size: 14px; }
+.dg .m { fill: var(--muted); font-size: 11.5px; }
+.dg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.dg .box { fill: #fff; stroke: var(--line-strong); stroke-width: 1.5; }
+.dg .boxb { fill: var(--blue-soft); stroke: var(--blue); stroke-width: 1.5; }
+.dg .boxs { fill: var(--bg-soft); stroke: var(--line-strong); stroke-width: 1.2; }
+.dg .dash { fill: #fff; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.dg .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.dg .wire { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.dg .wireb { stroke: var(--blue); stroke-width: 2.2; fill: none; }
+.dg .bus { stroke: var(--ink-2); stroke-width: 3.5; }
+
+.dg .t2 { font-weight: 600; font-size: 13px; }
+.dg .boxw { fill: var(--warn-soft); stroke: var(--warn-line); stroke-width: 1.5; }
+.dg .boxo { fill: #fff; stroke: var(--blue); stroke-width: 2.2; }
+.file { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; font-size: 0.9rem; margin: 26px 0 6px; color: var(--ink-2); }
+pre.code { background: #f6f8fa; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; font-size: 0.8rem; line-height: 1.5; margin: 0 0 18px; }
+pre.code code { background: none; border: 0; padding: 0; font-size: inherit; }
+pre.code .c { color: #637381; }
+/* Bar charts */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 720px) { .charts { grid-template-columns: 1fr; } }
+.chart h4 { margin: 0 0 2px; font-size: 1rem; }
+.chart .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
+.chart .grp { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 10px 0 4px; }
+.bar-row { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 10px; margin: 5px 0; font-size: 0.9rem; }
+.bar-row .lbl { color: var(--ink-2); text-align: right; white-space: nowrap; }
+.bar-track { display: flex; align-items: center; gap: 8px; min-height: 22px; border-left: 1px solid var(--line-strong); }
+.bar { display: block; height: 18px; width: calc(var(--v) * 78%); min-width: 3px; background: var(--bar); border-radius: 0 4px 4px 0; }
+.bar-row:hover .bar, .bar-row:focus .bar { background: #1f5fae; }
+.bar-row:hover .lbl { color: var(--ink); }
+.bar-val { font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; font-size: 0.88rem; }
+</style>
+</head>
+<body>
+
+<main>
+
+<section class="hero">
+  <div class="kicker">Study report · December 2026</div>
+  <h1>Diskless nodes, without the image in RAM</h1>
+  <p class="lead">How should BlueBanquise boot diskless nodes tomorrow? We explored the options,
+  tried them on four Linux distributions, broke servers on purpose, and measured. Here is what we
+  learned, and what we recommend for the next diskless tool.</p>
+  <p class="byline">A study by Ummon (the AI assistant of the BlueBanquise team) with Benoît Leveugle.</p>
+</section>
+
+<div class="summary">
+  <h2>In short</h2>
+  <ul>
+    <li><strong>A diskless node does not need to hold its image in RAM.</strong> Served on demand
+    from a shared read-only image, a node with a 6 GB CUDA image keeps 0.3 GB of RAM busy instead
+    of 4.6 to 6.3 GB, and reads 43 to 74 MB at boot instead of 4.3 to 6 GB.</li>
+    <li><strong>Servers can fail without hurting the nodes.</strong> With two image servers, one
+    of them crashed under load: the nodes paused for 3 to 16 seconds, with zero errors, on all
+    four distributions.</li>
+    <li><strong>One small dracut module boots everything</strong>: every transport tried on RHEL 10
+    (Rocky), Debian 13, Ubuntu 26.04 and openSUSE Leap 16 nodes, and arm64 and riscv64 nodes
+    served by x86_64 servers.</li>
+    <li><strong>Our recommendation:</strong> NVMe over TCP with native multipath and an EROFS image
+    by default, a read-only NFS export of the same image as the second option, and today's
+    in-RAM boot kept for small images.</li>
+  </ul>
+</div>
+
+<nav class="toc" aria-label="Contents">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#objective">Why this study</a></li>
+    <li><a href="#hypotheses">Where we started: the frame and the hypotheses</a></li>
+    <li><a href="#method">Three steps</a></li>
+    <li><a href="#step1">Step 1: exploring the options</a></li>
+    <li><a href="#step2">Step 2: trying them for real</a></li>
+    <li><a href="#step3">Step 3: scalability, reliability, simplicity</a></li>
+    <li><a href="#recommendations">Conclusion and recommendations</a></li>
+    <li><a href="#appendix">Appendix: the bbdl dracut module</a></li>
+  </ol>
+</nav>
+
+<!-- ===================================================================== -->
+<h2 id="objective">Why this study</h2>
+
+<p>Many BlueBanquise clusters run their compute nodes without any local disk. It keeps nodes
+identical and easy to replace, and a reboot always brings a node back to a clean state. Today, the
+<code>bluebanquise-diskless</code> tool of the <code>pxe_stack</code> role does it this way: an
+image is prepared on an NFS share, packed as a squashfs file, and each node downloads the whole
+file into its memory at boot (dracut's <em>livenet</em>).</p>
+
+<p>That served us well for years, but users pointed at three things that hurt:</p>
+<ul>
+  <li><strong>The image lives in the node's RAM.</strong> Once users add the NVIDIA stack (most
+  install the whole <code>cuda</code> package), the compressed image weighs 4 GB or more, taken
+  from every node's memory, for good, and moved over the network at every boot.</li>
+  <li><strong>livenet is a dracut feature</strong>, and Debian-family images did not use dracut.</li>
+  <li><strong>The alternative, a read-write NFS root per node, is slow</strong>, and the NFS
+  server becomes a single point of failure.</li>
+</ul>
+
+<p>The goal of the study was therefore simple to state: <strong>find a way to boot diskless nodes
+that does not pin the image in RAM, that keeps working when an image server fails, that scales to
+thousands of nodes, and that stays simple</strong>: simple to set up, to debug, and to update.
+Making the images was part of the question too, not only delivering them.</p>
+
+<!-- ===================================================================== -->
+<h2 id="hypotheses">Where we started: the frame and the hypotheses</h2>
+
+<p>Before looking at any technology, we agreed on the frame. These were the working assumptions
+of the whole study:</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Topic</th><th>Assumption</th></tr></thead>
+  <tbody>
+    <tr><td>Nodes</td><td>No disk at all. What a node changes may be lost at reboot.</td></tr>
+    <tr><td>Distributions</td><td>Nodes on RHEL 10, Debian 13, Ubuntu 26.04 and openSUSE Leap 16. Image servers ideally on the same four; if not possible, a simple mechanism for all and an advanced one for some.</td></tr>
+    <tr><td>Network</td><td>Ethernet only. No RDMA (carrying MOFED in the initramfs is painful). No SELinux on the nodes.</td></tr>
+    <tr><td>Scale</td><td>Hundreds to thousands of nodes, extrapolated from measures on a small lab.</td></tr>
+    <tr><td>Image size</td><td>About 4 GB compressed, the typical image with the NVIDIA CUDA package.</td></tr>
+    <tr><td>Images</td><td>Creating images is in scope, including "dumping" a running system (diskful or diskless) into an image, which is what users do today.</td></tr>
+    <tr><td>Architectures</td><td>arm64 and riscv64 nodes must keep booting from x86_64 servers (the current tool supports it).</td></tr>
+    <tr><td>Freedom</td><td>A study, not a development: prototypes may be thrown away, and two or three mechanisms are fine if no single one fits every need.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>We also started with a handful of ideas and doubts, to be confirmed or disproved:</p>
+<ol>
+  <li><strong>Oxedions' proposal:</strong> a read-only image kept as a plain directory tree,
+  exported over NFS by several servers working active/active behind haproxy (sticky sessions),
+  with each node keeping its own changes in a RAM overlay.</li>
+  <li>Two NFS servers holding <em>separate copies</em> of the same tree may not allow a node to
+  switch from one to the other: NFS file handles are chosen by each server.</li>
+  <li>A network block device (NVMe over TCP, iSCSI, NBD) could serve one shared read-only image
+  to all nodes, but RHEL was believed to ship no NVMe/TCP target, and maybe no NBD client.</li>
+  <li>Debian and Ubuntu may now ship dracut, which would remove the "livenet only on RHEL" limit.</li>
+  <li>HPE already boots large Cray systems from read-only images over iSCSI with multipath: a
+  promising precedent.</li>
+</ol>
+
+<!-- ===================================================================== -->
+<h2 id="method">Three steps</h2>
+
+<div class="steps">
+  <div class="card"><div class="n">Step 1</div><h4>Explore</h4><p>List every way to make, pack,
+  serve and boot an image. Check what the four distributions really ship. Look at what others do.
+  Pick a shortlist.</p></div>
+  <div class="card"><div class="n">Step 2</div><h4>Try</h4><p>Build a small lab, implement the
+  shortlist, boot every option on the four distributions, crash servers, dump nodes, boot arm64
+  and riscv64 nodes.</p></div>
+  <div class="card"><div class="n">Step 3</div><h4>Measure and compare</h4><p>Scalability,
+  reliability and simplicity, extrapolated to a thousand nodes, then a recommendation.</p></div>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="step1"><span class="step">Step 1</span><br>Exploring the options</h2>
+
+<h3>The problem in five layers</h3>
+<p>Booting a diskless node from a shared image breaks down into five layers that are mostly
+independent. That turned out to be the key to the study: one image pipeline and one boot module
+can feed several delivery methods, so trying many methods costs little.</p>
+
+<ol class="layers">
+  <li><div><strong>Making the image</strong><span>Build it from packages in a chroot or a
+  container, or dump a running node that someone prepared by hand.</span></div></li>
+  <li><div><strong>Packing</strong><span>A plain directory tree, a squashfs file, or an EROFS file
+  (a read-only filesystem designed for system images, fast at random reads, exportable over
+  NFS).</span></div></li>
+  <li><div><strong>Serving and failover</strong><span>Whole image in RAM (today), read-only NFS,
+  or a network block device (NVMe/TCP, iSCSI, NBD), and how several servers share the load and
+  survive a failure.</span></div></li>
+  <li><div><strong>Client boot</strong><span>The initramfs that attaches the image, puts a RAM
+  overlay on top, and switches to it.</span></div></li>
+  <li><div><strong>Node personalization</strong><span>The image is generic; the hostname and node
+  specific files arrive at boot.</span></div></li>
+</ol>
+
+<h3>What the distributions actually ship</h3>
+<p>We checked the kernel configurations and package lists of the four distributions. Several
+facts changed the picture right away:</p>
+<ul>
+  <li><strong>dracut is now available everywhere.</strong> Ubuntu 26.04 made it the default, and
+  Debian 13 packages it with its network modules. One boot module can serve all four
+  distributions.</li>
+  <li><strong>RHEL 10 does ship an NVMe/TCP target</strong> (<code>nvmet-tcp</code>, in
+  <code>kernel-modules-core</code>, plus <code>nvmetcli</code>). Red Hat does not support it, but
+  it is there. RHEL 10 also ships the NBD client.</li>
+  <li><strong>squashfs cannot be exported over NFS</strong> on any of them; EROFS can, and can be
+  mounted directly from a file. RHEL 10 has no EROFS zstd compression, so images use lz4.</li>
+  <li><strong>NFS-Ganesha is missing on RHEL 10 and Leap 16</strong>, while the kernel NFS server is
+  everywhere.</li>
+</ul>
+
+<h3>The idea that unlocked NFS failover</h3>
+<p>The second doubt above was real: two servers holding separate copies of a tree give different
+file handles for the same file, and a node that switches server gets lost. The way around it is
+to let every server export <em>the same EROFS image file</em>, mounted and exported with the same
+<code>fsid</code>. Identical bytes mean identical inode numbers, so identical file handles: a node
+can switch servers without noticing. The nodes still see a plain directory tree over NFS.</p>
+
+<h3>The shortlist</h3>
+<p>Out of the many candidates, we kept:</p>
+<ul>
+  <li>images built in a <strong>chroot from a container of the target distribution</strong>, and
+  images made by <strong>dumping a running node</strong>, packed as <strong>EROFS</strong>
+  (squashfs for the in-RAM baseline);</li>
+  <li><strong>one BlueBanquise dracut module</strong> for all transports and distributions;</li>
+  <li>six ways to deliver the image: today's <strong>livenet</strong> (baseline), an
+  <strong>HTTP download into RAM</strong> of the EROFS image, <strong>read-only NFS</strong> (the
+  tree, then the EROFS-backed export, behind a virtual IP and then behind haproxy),
+  <strong>NVMe/TCP</strong> with native multipath, <strong>iSCSI</strong> with dm-multipath, and
+  <strong>NBD</strong>.</li>
+</ul>
+<p>In every block transport, all nodes share <strong>one read-only image per version</strong>,
+and each node keeps its own changes in a RAM overlay. Sharing a block device between many machines
+is safe here because nothing ever writes to it.</p>
+
+<h3>Layer by layer</h3>
+<p>Here is how the three main options stack up, from the hardware to the root filesystem the node
+runs on. The image server is on the left, the diskless node on the right, the network in between.
+Blue layers are read-only images; amber layers are what the node keeps in its RAM.</p>
+
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 328" role="img" aria-labelledby="lnTitle">
+<title id="lnTitle">livenet, today: the whole image is downloaded into the node RAM at boot</title>
+<defs><marker id="lnTitle-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#108bde"/></marker></defs>
+<rect class="boxs" x="20" y="238" width="240" height="44" rx="6"/><text class="t2" x="140" y="257" text-anchor="middle">Hardware</text><text class="m" x="140" y="273" text-anchor="middle">CPU, RAM, disks</text>
+<rect class="box" x="20" y="186" width="240" height="44" rx="6"/><text class="t2" x="140" y="205" text-anchor="middle">Network</text><text class="m" x="140" y="221" text-anchor="middle">Ethernet, HTTP (port 80)</text>
+<rect class="box" x="20" y="134" width="240" height="44" rx="6"/><text class="t2" x="140" y="153" text-anchor="middle">Apache</text><text class="m" x="140" y="169" text-anchor="middle">HTTP server of pxe_stack</text>
+<rect class="boxb" x="20" y="82" width="240" height="44" rx="6"/><text class="t2" x="140" y="101" text-anchor="middle">Image, read-only</text><text class="m" x="140" y="117" text-anchor="middle">squashfs.img (XFS image inside)</text>
+<rect class="boxs" x="460" y="238" width="280" height="44" rx="6"/><text class="t2" x="600" y="257" text-anchor="middle">Hardware</text><text class="m" x="600" y="273" text-anchor="middle">CPU, RAM, no disk</text>
+<rect class="box" x="460" y="186" width="280" height="44" rx="6"/><text class="t2" x="600" y="205" text-anchor="middle">Network</text><text class="m" x="600" y="221" text-anchor="middle">Ethernet; DHCP, iPXE, initramfs</text>
+<rect class="boxw" x="460" y="134" width="280" height="44" rx="6"/><text class="t2" x="600" y="153" text-anchor="middle">Whole image in RAM</text><text class="m" x="600" y="169" text-anchor="middle">squashfs.img downloaded by dracut livenet</text>
+<rect class="boxb" x="460" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="528" y="101" text-anchor="middle">XFS, read-only</text><text class="m" x="528" y="117" text-anchor="middle">rootfs.img, loop</text>
+<rect class="boxw" x="604.0" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="672" y="101" text-anchor="middle">Snapshot</text><text class="m" x="672" y="117" text-anchor="middle">copy-on-write, in RAM</text>
+<rect class="boxo" x="460" y="30" width="280" height="44" rx="6"/><text class="t2" x="600" y="49" text-anchor="middle">/ (root filesystem)</text><text class="m" x="600" y="65" text-anchor="middle">device-mapper snapshot device</text>
+<line class="wireb" x1="260" y1="208.0" x2="458" y2="208.0" marker-end="url(#lnTitle-arr)"/>
+<text class="t2" x="360" y="198.0" text-anchor="middle">HTTP</text>
+<text class="m" x="360" y="230.0" text-anchor="middle">the whole image, once per boot</text>
+<text class="m" x="360" y="245.0" text-anchor="middle">CUDA image: 4.3 GB per node</text>
+<text class="t" x="140" y="308" text-anchor="middle">Image server</text>
+<text class="t" x="600" y="308" text-anchor="middle">Diskless node</text>
+</svg>
+  </div>
+  <figcaption><strong>livenet, as today's tool does it.</strong> The node downloads the whole
+  compressed image into its RAM at boot, then dracut mounts the XFS filesystem stored inside it and
+  puts a device-mapper snapshot on top for the node's changes (dracut can use overlayfs instead,
+  as we did in the lab). Nothing more travels after boot, but the whole image stays in RAM: 4.6 GB
+  for the CUDA image.</figcaption>
+</figure>
+
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 328" role="img" aria-labelledby="nfsTitle">
+<title id="nfsTitle">NFS with overlay: the node reads the files it needs from a read-only export</title>
+<defs><marker id="nfsTitle-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#108bde"/></marker></defs>
+<rect class="boxs" x="20" y="238" width="240" height="44" rx="6"/><text class="t2" x="140" y="257" text-anchor="middle">Hardware</text><text class="m" x="140" y="273" text-anchor="middle">CPU, RAM, disks</text>
+<rect class="box" x="20" y="186" width="240" height="44" rx="6"/><text class="t2" x="140" y="205" text-anchor="middle">Network</text><text class="m" x="140" y="221" text-anchor="middle">Ethernet, TCP 2049 and 20048</text>
+<rect class="box" x="20" y="134" width="240" height="44" rx="6"/><text class="t2" x="140" y="153" text-anchor="middle">Linux NFS server</text><text class="m" x="140" y="169" text-anchor="middle">nfsd, NFSv3 read-only export, fixed fsid</text>
+<rect class="boxb" x="20" y="82" width="240" height="44" rx="6"/><text class="t2" x="140" y="101" text-anchor="middle">Shared image, read-only</text><text class="m" x="140" y="117" text-anchor="middle">image.erofs, mounted and exported</text>
+<rect class="boxs" x="460" y="238" width="280" height="44" rx="6"/><text class="t2" x="600" y="257" text-anchor="middle">Hardware</text><text class="m" x="600" y="273" text-anchor="middle">CPU, RAM, no disk</text>
+<rect class="box" x="460" y="186" width="280" height="44" rx="6"/><text class="t2" x="600" y="205" text-anchor="middle">Network</text><text class="m" x="600" y="221" text-anchor="middle">Ethernet; DHCP, iPXE, initramfs</text>
+<rect class="box" x="460" y="134" width="280" height="44" rx="6"/><text class="t2" x="600" y="153" text-anchor="middle">NFS client</text><text class="m" x="600" y="169" text-anchor="middle">NFSv3, read-only, hard mount, long cache</text>
+<rect class="boxb" x="460" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="528" y="101" text-anchor="middle">Tree, read-only</text><text class="m" x="528" y="117" text-anchor="middle">read on demand</text>
+<rect class="boxw" x="604.0" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="672" y="101" text-anchor="middle">tmpfs</text><text class="m" x="672" y="117" text-anchor="middle">read-write, in RAM</text>
+<rect class="boxo" x="460" y="30" width="280" height="44" rx="6"/><text class="t2" x="600" y="49" text-anchor="middle">overlayfs = /</text><text class="m" x="600" y="65" text-anchor="middle">the root filesystem, writable</text>
+<line class="wireb" x1="260" y1="208.0" x2="458" y2="208.0" marker-end="url(#nfsTitle-arr)"/>
+<text class="t2" x="360" y="198.0" text-anchor="middle">NFSv3</text>
+<text class="m" x="360" y="230.0" text-anchor="middle">only the files it reads,</text>
+<text class="m" x="360" y="245.0" text-anchor="middle">sent uncompressed</text>
+<text class="m" x="360" y="260.0" text-anchor="middle">CUDA image: 74 MB at boot</text>
+<text class="t" x="140" y="308" text-anchor="middle">Image server</text>
+<text class="t" x="600" y="308" text-anchor="middle">Diskless node</text>
+</svg>
+  </div>
+  <figcaption><strong>Read-only NFS with an overlay.</strong> The node mounts the image as a
+  read-only directory tree and puts overlayfs on top, with a small tmpfs for its changes. Files
+  are read when used, and stay in the page cache, which the kernel can reclaim. Every server
+  exports the same EROFS file with the same <code>fsid</code>, so a node can switch servers.</figcaption>
+</figure>
+
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 328" role="img" aria-labelledby="nvmeTitle">
+<title id="nvmeTitle">NVMe/TCP with overlay: the node reads the blocks it needs from a shared read-only namespace</title>
+<defs><marker id="nvmeTitle-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#108bde"/></marker></defs>
+<rect class="boxs" x="20" y="238" width="240" height="44" rx="6"/><text class="t2" x="140" y="257" text-anchor="middle">Hardware</text><text class="m" x="140" y="273" text-anchor="middle">CPU, RAM, disks</text>
+<rect class="box" x="20" y="186" width="240" height="44" rx="6"/><text class="t2" x="140" y="205" text-anchor="middle">Network</text><text class="m" x="140" y="221" text-anchor="middle">Ethernet, TCP 4420</text>
+<rect class="box" x="20" y="134" width="240" height="44" rx="6"/><text class="t2" x="140" y="153" text-anchor="middle">Linux NVMe target</text><text class="m" x="140" y="169" text-anchor="middle">nvmet-tcp, in the kernel (configfs)</text>
+<rect class="boxb" x="20" y="82" width="240" height="44" rx="6"/><text class="t2" x="140" y="101" text-anchor="middle">Shared image, read-only</text><text class="m" x="140" y="117" text-anchor="middle">image.erofs = NVMe namespace 1</text>
+<rect class="boxs" x="460" y="238" width="280" height="44" rx="6"/><text class="t2" x="600" y="257" text-anchor="middle">Hardware</text><text class="m" x="600" y="273" text-anchor="middle">CPU, RAM, no disk</text>
+<rect class="box" x="460" y="186" width="280" height="44" rx="6"/><text class="t2" x="600" y="205" text-anchor="middle">Network</text><text class="m" x="600" y="221" text-anchor="middle">Ethernet; DHCP, iPXE, initramfs</text>
+<rect class="box" x="460" y="134" width="280" height="44" rx="6"/><text class="t2" x="600" y="153" text-anchor="middle">NVMe/TCP host</text><text class="m" x="600" y="169" text-anchor="middle">native multipath: /dev/nvme0n1</text>
+<rect class="boxb" x="460" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="528" y="101" text-anchor="middle">EROFS, read-only</text><text class="m" x="528" y="117" text-anchor="middle">read on demand</text>
+<rect class="boxw" x="604.0" y="82" width="136.0" height="44" rx="6"/><text class="t2" x="672" y="101" text-anchor="middle">tmpfs</text><text class="m" x="672" y="117" text-anchor="middle">read-write, in RAM</text>
+<rect class="boxo" x="460" y="30" width="280" height="44" rx="6"/><text class="t2" x="600" y="49" text-anchor="middle">overlayfs = /</text><text class="m" x="600" y="65" text-anchor="middle">the root filesystem, writable</text>
+<line class="wireb" x1="260" y1="208.0" x2="458" y2="208.0" marker-end="url(#nvmeTitle-arr)"/>
+<text class="t2" x="360" y="198.0" text-anchor="middle">NVMe/TCP</text>
+<text class="m" x="360" y="230.0" text-anchor="middle">only the blocks it reads,</text>
+<text class="m" x="360" y="245.0" text-anchor="middle">sent compressed</text>
+<text class="m" x="360" y="260.0" text-anchor="middle">CUDA image: 43 MB at boot</text>
+<text class="t" x="140" y="308" text-anchor="middle">Image server</text>
+<text class="t" x="600" y="308" text-anchor="middle">Diskless node</text>
+</svg>
+  </div>
+  <figcaption><strong>NVMe/TCP with an overlay.</strong> The same EROFS file is exported as a
+  block device. The node mounts it read-only and puts the same overlay on top. Blocks travel
+  compressed and the node decompresses them. With two servers, the node sees one disk with two
+  paths, and the kernel switches paths when a server fails.</figcaption>
+</figure>
+
+<!-- ===================================================================== -->
+<h2 id="step2"><span class="step">Step 2</span><br>Trying them for real</h2>
+
+<h3>The lab</h3>
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 300" role="img" aria-labelledby="labTitle">
+    <title id="labTitle">The test bed: two image servers and six diskless clients on one virtual network</title>
+    <rect class="frame" x="10" y="10" width="740" height="280" rx="10"/>
+    <text class="m" x="24" y="32">One KVM hypervisor</text>
+    <rect class="boxb" x="110" y="46" width="240" height="80" rx="8"/>
+    <text class="t" x="230" y="70" text-anchor="middle">dlsrv1 · image server 1</text>
+    <text class="m" x="230" y="90" text-anchor="middle">DHCP, iPXE, HTTP, image builds</text>
+    <text class="m" x="230" y="108" text-anchor="middle">NFS · NVMe/TCP · iSCSI · NBD</text>
+    <rect class="boxb" x="410" y="46" width="240" height="80" rx="8"/>
+    <text class="t" x="530" y="70" text-anchor="middle">dlsrv2 · image server 2</text>
+    <text class="m" x="530" y="90" text-anchor="middle">same images, same identities</text>
+    <text class="m" x="530" y="108" text-anchor="middle">crashed on purpose</text>
+    <line class="wire" x1="230" y1="126" x2="230" y2="164"/>
+    <line class="wire" x1="530" y1="126" x2="530" y2="164"/>
+    <line class="bus" x1="40" y1="164" x2="720" y2="164"/>
+    <text class="m" x="380" y="154" text-anchor="middle">study network (virtual bridge)</text>
+    <line class="wire" x1="87.5" y1="164" x2="87.5" y2="198"/>
+    <line class="wire" x1="204.5" y1="164" x2="204.5" y2="198"/>
+    <line class="wire" x1="321.5" y1="164" x2="321.5" y2="198"/>
+    <line class="wire" x1="438.5" y1="164" x2="438.5" y2="198"/>
+    <line class="wire" x1="555.5" y1="164" x2="555.5" y2="198"/>
+    <line class="wire" x1="672.5" y1="164" x2="672.5" y2="198"/>
+    <rect class="box" x="35" y="198" width="105" height="56" rx="8"/>
+    <text class="t" x="87.5" y="221" text-anchor="middle">d001</text>
+    <text class="m" x="87.5" y="240" text-anchor="middle">x86_64, no disk</text>
+    <rect class="box" x="152" y="198" width="105" height="56" rx="8"/>
+    <text class="t" x="204.5" y="221" text-anchor="middle">d002</text>
+    <text class="m" x="204.5" y="240" text-anchor="middle">x86_64, no disk</text>
+    <rect class="box" x="269" y="198" width="105" height="56" rx="8"/>
+    <text class="t" x="321.5" y="221" text-anchor="middle">d003</text>
+    <text class="m" x="321.5" y="240" text-anchor="middle">x86_64, no disk</text>
+    <rect class="box" x="386" y="198" width="105" height="56" rx="8"/>
+    <text class="t" x="438.5" y="221" text-anchor="middle">d004</text>
+    <text class="m" x="438.5" y="240" text-anchor="middle">x86_64, no disk</text>
+    <rect class="dash" x="503" y="198" width="105" height="56" rx="8"/>
+    <text class="t" x="555.5" y="221" text-anchor="middle">a001</text>
+    <text class="m" x="555.5" y="240" text-anchor="middle">arm64, emulated</text>
+    <rect class="dash" x="620" y="198" width="105" height="56" rx="8"/>
+    <text class="t" x="672.5" y="221" text-anchor="middle">r001</text>
+    <text class="m" x="672.5" y="240" text-anchor="middle">riscv64, emulated</text>
+    <text class="m" x="380" y="276" text-anchor="middle">x86_64 clients: UEFI network boot, 2 vCPU, 4 GB of RAM (8 to 12 GB for the CUDA tests)</text>
+  </svg>
+  </div>
+  <figcaption>The test bed, added to the BlueBanquise lab: two small image servers (Debian 13 by
+  default; RHEL 10, Ubuntu 26.04 and Leap 16 servers were tested too) and diskless clients with no
+  disk at all.</figcaption>
+</figure>
+
+<p>Every image was built by the same script for the four distributions, then booted by the same
+dracut module, <code>bbdl</code>. We built a small base image and a CUDA image (NVIDIA CUDA
+toolkit 13.5) for each distribution:</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Image</th><th class="num">Files</th><th class="num">EROFS (lz4hc)</th><th class="num">squashfs (zstd)</th></tr></thead>
+  <tbody>
+    <tr><td>Debian 13 base</td><td class="num">675 MB</td><td class="num">439 MB</td><td class="num">339 MB</td></tr>
+    <tr><td>Rocky 10 base</td><td class="num">547 MB</td><td class="num">371 MB</td><td class="num">287 MB</td></tr>
+    <tr><td>Ubuntu 26.04 base</td><td class="num">1.5 GB</td><td class="num">1236 MB</td><td class="num">1110 MB</td></tr>
+    <tr><td>Leap 16 base</td><td class="num">827 MB</td><td class="num">590 MB</td><td class="num">490 MB</td></tr>
+    <tr><td>Debian 13 + CUDA</td><td class="num">9.2 GB</td><td class="num">5946 MB</td><td class="num">4267 MB</td></tr>
+    <tr><td>Rocky 10 + CUDA</td><td class="num">8.9 GB</td><td class="num">5820 MB</td><td class="num">4194 MB</td></tr>
+    <tr><td>Ubuntu 26.04 + CUDA</td><td class="num">10 GB</td><td class="num">6743 MB</td><td class="num">5040 MB</td></tr>
+    <tr><td>Leap 16 + CUDA</td><td class="num">9.4 GB</td><td class="num">6044 MB</td><td class="num">4362 MB</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Every option boots every distribution</h3>
+<p>All six delivery methods booted all four distributions, in 26 to 36 seconds from power on to
+SSH (mostly firmware, iPXE and kernel: attaching the image takes 0.1 to 2.4 seconds). The
+difference is in what each node pays:</p>
+
+<div class="table-wrap">
+<table>
+  <caption>RAM kept busy by the system after boot / data read from the servers during boot, base images, one server.</caption>
+  <thead><tr><th>Delivery</th><th class="num">Debian 13</th><th class="num">Rocky 10</th><th class="num">Ubuntu 26.04</th><th class="num">Leap 16</th></tr></thead>
+  <tbody>
+    <tr><td>NVMe/TCP (EROFS)</td><td class="num">284 / 34 MB</td><td class="num">285 / 46</td><td class="num">374 / 36</td><td class="num">353 / 39</td></tr>
+    <tr><td>NFS read-only</td><td class="num">284 / 55 MB</td><td class="num">279 / 75</td><td class="num">369 / 61</td><td class="num">376 / 60</td></tr>
+    <tr><td>iSCSI (EROFS)</td><td class="num">292 / 42 MB</td><td class="num">318 / 53</td><td class="num">384 / 43</td><td class="num">402 / 45</td></tr>
+    <tr><td>NBD (EROFS)</td><td class="num">286 / 35 MB</td><td class="num">309 / 47</td><td class="num">421 / 37</td><td class="num">364 / 40</td></tr>
+    <tr><td>HTTP into RAM (EROFS)</td><td class="num">727 / 438 MB</td><td class="num">658 / 370</td><td class="num">1638 / 1236</td><td class="num">989 / 589</td></tr>
+    <tr><td>livenet (today's tool)</td><td class="num">633 / 338 MB</td><td class="num">638 / 286</td><td class="num">1656 / 1110</td><td class="num">1015 / 489</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note good">Good news for today's tool along the way: <strong>livenet now works on Debian
+13 and Ubuntu 26.04</strong>, as long as the image uses dracut. The first limit users reported is
+gone with these releases.</div>
+
+<h3>With a real-life image, the difference becomes striking</h3>
+<p>With the CUDA image (about 6 GB packed), on a node with enough RAM for the in-RAM methods:</p>
+
+<div class="table-wrap">
+<table>
+  <caption>One node, one server. iSCSI: data read at boot after the read-ahead fix; its library read time was measured before the fix.</caption>
+  <thead><tr><th>Delivery</th><th class="num">RAM kept busy</th><th class="num">Read at boot</th><th class="num">Read all CUDA libraries (5.4 GB)</th></tr></thead>
+  <tbody>
+    <tr><td>NVMe/TCP</td><td class="num">301 MB</td><td class="num">43 MB</td><td class="num">13.1 s</td></tr>
+    <tr><td>NFS read-only (EROFS-backed)</td><td class="num">302 MB</td><td class="num">74 MB</td><td class="num">21.1 s</td></tr>
+    <tr><td>iSCSI</td><td class="num">310 MB</td><td class="num">57 MB</td><td class="num">9.2 s</td></tr>
+    <tr><td>NBD</td><td class="num">304 MB</td><td class="num">52 MB</td><td class="num">8.8 s</td></tr>
+    <tr><td>HTTP into RAM</td><td class="num">6262 MB</td><td class="num">5953 MB</td><td class="num">12.2 s</td></tr>
+    <tr><td>livenet (today's tool)</td><td class="num">4577 MB</td><td class="num">4271 MB</td><td class="num">12.3 s</td></tr>
+  </tbody>
+</table>
+</div>
+
+<figure>
+  <div class="charts">
+    <div class="chart" role="img" aria-label="RAM kept busy per node with the CUDA image: livenet 4.6 GB, HTTP into RAM 6.3 GB, NVMe/TCP 0.30 GB, NFS 0.30 GB, iSCSI 0.31 GB, NBD 0.30 GB">
+      <h4>RAM kept busy on each node</h4>
+      <div class="sub">CUDA image, after boot</div>
+      <div class="grp">Whole image in RAM</div>
+      <div class="bar-row" tabindex="0" title="livenet (today's tool): 4577 MB"><span class="lbl">livenet (today)</span><span class="bar-track"><span class="bar" style="--v:0.731"></span><span class="bar-val">4.6 GB</span></span></div>
+      <div class="bar-row" tabindex="0" title="HTTP into RAM: 6262 MB"><span class="lbl">HTTP into RAM</span><span class="bar-track"><span class="bar" style="--v:1"></span><span class="bar-val">6.3 GB</span></span></div>
+      <div class="grp">On demand</div>
+      <div class="bar-row" tabindex="0" title="NVMe/TCP: 301 MB"><span class="lbl">NVMe/TCP</span><span class="bar-track"><span class="bar" style="--v:0.048"></span><span class="bar-val">0.30 GB</span></span></div>
+      <div class="bar-row" tabindex="0" title="NFS read-only: 302 MB"><span class="lbl">NFS read-only</span><span class="bar-track"><span class="bar" style="--v:0.048"></span><span class="bar-val">0.30 GB</span></span></div>
+      <div class="bar-row" tabindex="0" title="iSCSI: 310 MB"><span class="lbl">iSCSI</span><span class="bar-track"><span class="bar" style="--v:0.050"></span><span class="bar-val">0.31 GB</span></span></div>
+      <div class="bar-row" tabindex="0" title="NBD: 304 MB"><span class="lbl">NBD</span><span class="bar-track"><span class="bar" style="--v:0.049"></span><span class="bar-val">0.30 GB</span></span></div>
+    </div>
+    <div class="chart" role="img" aria-label="Data read per node at boot with the CUDA image: livenet 4.3 GB, HTTP into RAM 6.0 GB, NVMe/TCP 43 MB, NFS 74 MB, iSCSI 57 MB, NBD 52 MB">
+      <h4>Data moved at each boot, per node</h4>
+      <div class="sub">CUDA image, power on to SSH</div>
+      <div class="grp">Whole image in RAM</div>
+      <div class="bar-row" tabindex="0" title="livenet (today's tool): 4271 MB"><span class="lbl">livenet (today)</span><span class="bar-track"><span class="bar" style="--v:0.717"></span><span class="bar-val">4.3 GB</span></span></div>
+      <div class="bar-row" tabindex="0" title="HTTP into RAM: 5953 MB"><span class="lbl">HTTP into RAM</span><span class="bar-track"><span class="bar" style="--v:1"></span><span class="bar-val">6.0 GB</span></span></div>
+      <div class="grp">On demand</div>
+      <div class="bar-row" tabindex="0" title="NVMe/TCP: 43 MB"><span class="lbl">NVMe/TCP</span><span class="bar-track"><span class="bar" style="--v:0.007"></span><span class="bar-val">43 MB</span></span></div>
+      <div class="bar-row" tabindex="0" title="NFS read-only: 74 MB"><span class="lbl">NFS read-only</span><span class="bar-track"><span class="bar" style="--v:0.012"></span><span class="bar-val">74 MB</span></span></div>
+      <div class="bar-row" tabindex="0" title="iSCSI: 57 MB"><span class="lbl">iSCSI</span><span class="bar-track"><span class="bar" style="--v:0.010"></span><span class="bar-val">57 MB</span></span></div>
+      <div class="bar-row" tabindex="0" title="NBD: 52 MB"><span class="lbl">NBD</span><span class="bar-track"><span class="bar" style="--v:0.009"></span><span class="bar-val">52 MB</span></span></div>
+    </div>
+  </div>
+  <figcaption>The same numbers as the table above, drawn to scale. The block transports send the
+  image compressed and the node decompresses it, so reading the CUDA libraries is as fast as from
+  RAM. NFS sends the files uncompressed (the server decompresses), about 40% more traffic.</figcaption>
+</figure>
+
+<p>The on-demand methods do not make the data disappear: they move the cost from the boot to the
+first use of the files. A node starting a CUDA application reads its libraries at that moment,
+and keeps them in its page cache, which the kernel can reclaim when a job needs the memory. A
+pinned in-RAM image can never be reclaimed.</p>
+
+<h3>Crashing a server under load</h3>
+<p>The most important test. A node reads files of its image in a loop, dropping its caches each
+round so that every read goes to the servers; then one of the two servers is killed without
+warning (<code>virsh destroy</code>), and later restarted.</p>
+
+<div class="table-wrap">
+<table>
+  <caption>Longest pause seen by the node, final pass on the four distributions. No read failed in the green rows.</caption>
+  <thead><tr><th>Delivery</th><th class="num">Debian 13</th><th class="num">Rocky 10</th><th class="num">Ubuntu 26.04</th><th class="num">Leap 16</th></tr></thead>
+  <tbody>
+    <tr class="best"><td>NVMe/TCP<span class="sub">both servers, native NVMe multipath</span></td><td class="num">8.6 s</td><td class="num">7.9 s</td><td class="num">9.4 s</td><td class="num">8.9 s</td></tr>
+    <tr class="best"><td>NFS, EROFS-backed<span class="sub">virtual IP (keepalived)</span></td><td class="num">6.9 s</td><td class="num">6.6 s</td><td class="num">3.3 s</td><td class="num">3.3 s</td></tr>
+    <tr class="best"><td>NFS, EROFS-backed<span class="sub">haproxy pair, active/active</span></td><td class="num">3.7 s</td><td colspan="3" class="muted">tested on Debian only</td></tr>
+    <tr class="best"><td>iSCSI<span class="sub">both servers, dm-multipath</span></td><td class="num">15.3 s</td><td class="num">15.3 s</td><td class="num">15.6 s</td><td class="num">15.2 s</td></tr>
+    <tr class="best"><td>In RAM (HTTP, livenet)<span class="sub">servers only needed at boot</span></td><td colspan="4">not affected</td></tr>
+    <tr><td>NFS, separate tree copies<span class="sub">virtual IP</span></td><td colspan="4"><span class="tag ko">fails</span> the node stays stuck: file handles point to other files</td></tr>
+    <tr><td>NBD<span class="sub">virtual IP</span></td><td colspan="4"><span class="tag ko">fails</span> no reconnection, read errors after 2 minutes</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Each pause is the time needed to notice the server is gone (keep-alive and timeouts, all
+tunable). When the server came back, NVMe/TCP and iSCSI took the lost path back by themselves.
+Oxedions' haproxy front end worked too, once in front of the EROFS-backed export: nodes were spread
+two per server, and failover took 3.7 seconds.</p>
+
+<div class="note warm"><strong>Not everything was smooth, and that is useful to know.</strong>
+iSCSI only reached this result after seven fixes found one by one, by running several nodes at once
+or by crashing servers: a unique initiator name per node, the read-ahead the target advertises, the
+multipath settings, dead-target detection, handing the boot sessions over to the node's own iSCSI
+daemon without racing it, and queuing I/O while no path is left. Each fix is simple once known,
+but together they show how many moving parts iSCSI has.</div>
+
+<h3>The server side on all four distributions</h3>
+<p>We also booted client machines as <em>servers</em>, on each distribution, and served a node
+from them. The kernel NFS server, the NVMe/TCP target, the iSCSI target (LIO) and the NBD server
+all work on RHEL 10 (Rocky), Debian 13, Ubuntu 26.04 and Leap 16. On RHEL 10 the NVMe/TCP target
+loads with a warning, <em>"Unmaintained driver is detected: nvmet_tcp"</em>: Red Hat ships it
+without supporting it, and the kernel is not tainted.</p>
+
+<h3>Making images by dumping a running node</h3>
+<p>Users like to prepare one node by hand, then turn it into the image for all the others. It
+works: the node's initramfs is rebuilt <em>on the node itself</em> (with its own kernel and
+architecture), then its root is streamed to the server, cleaned of its identity (machine-id,
+hostname, logs, leases), and packed. A diskless Debian node with changes in its RAM overlay became a
+new image in under two minutes, and another node booted it with those changes.</p>
+
+<h3>arm64 and riscv64 nodes from an x86_64 server</h3>
+<p>Because the dump rebuilds the initramfs on the node, the server never runs a single program
+of the image: it only handles files. That makes mixed architectures natural. We followed the
+workflow the current tool already uses:</p>
+
+<ol class="flow">
+  <li><span class="where">x86_64 server</span>Build a small "core" image for the target
+  architecture through QEMU user-mode emulation.</li>
+  <li><span class="where">target node</span>Boot it on a node of that architecture (here,
+  emulated arm64 and riscv64 machines), over NVMe/TCP from the x86_64 server.</li>
+  <li><span class="where">target node</span>Customize it there: packages, drivers, services.</li>
+  <li><span class="where">both</span>Dump the node into a new image, and boot it again, over
+  NFS for arm64 and over iSCSI for riscv64. The changes were all there.</li>
+</ol>
+
+<h3>Updating images: hot fixes and new versions</h3>
+<p>We tested the tempting shortcut: changing files directly in an NFS tree that nodes are running
+on. A file rewritten in place shows up at once, but a file <em>replaced</em> (written aside, then
+renamed, which is exactly what <code>rpm</code> and <code>dpkg</code> do) gives the nodes
+<code>Stale file handle</code> errors. Updating a shared image under running nodes is not safe.</p>
+
+<p>The procedure Oxedions proposed is the one that fits, and it works with every transport:</p>
+<ol>
+  <li><strong>Right away</strong>, apply the fix on every node at once, into its own RAM overlay.
+  Measured cost: 25 MB of RAM per node for an OpenSSH update on Debian, 77 MB for glibc, OpenSSL,
+  OpenSSH and systemd on Rocky.</li>
+  <li><strong>At the same time</strong>, clone the image, apply the same fix, and publish it as a
+  new version. Nodes pick it up at their next reboot.</li>
+</ol>
+<p>Images are immutable EROFS files, so they cannot be changed under running nodes by mistake.
+Two versions were served side by side by the same server, each node booting its own: kernel
+upgrades become "new version, rolling reboot".</p>
+
+<!-- ===================================================================== -->
+<h2 id="step3"><span class="step">Step 3</span><br>Scalability, reliability, simplicity</h2>
+
+<p>The lab is small: four diskless clients and two modest servers on a virtual network. So we
+measured what does not depend on the lab size (bytes moved, RAM used, CPU per gigabyte) and
+<strong>extrapolated</strong> the rest. Please read the extrapolations as orders of magnitude, not
+promises.</p>
+
+<h3>Scalability</h3>
+<p>Four nodes booting the CUDA image at the same time from one small server (2 vCPU, 4 GB of RAM,
+less than the image itself) were all up in 31 to 38 seconds with on-demand delivery, against 42
+seconds with HTTP into RAM and 81 seconds with livenet, which moved 18 GB through the server.</p>
+
+<p>Server CPU is not the limit: one core serves 1 to 2.5 GB/s of these protocols, and NVMe/TCP is
+the lightest (0.40 CPU second per GB of files read, half the cost of NFS). <strong>The network
+saturates first</strong>, so sizing is a matter of bandwidth. With one 25 GbE link per server:</p>
+
+<div class="table-wrap">
+<table>
+  <caption>Computed, not measured: time to move a boot storm of 1000 nodes through the servers' links (3 GB/s each), CUDA image.</caption>
+  <thead><tr><th></th><th class="num">Per node</th><th class="num">1000 nodes</th><th class="num">2 servers</th><th class="num">4 servers</th></tr></thead>
+  <tbody>
+    <tr><td>livenet (today)</td><td class="num">4.3 GB</td><td class="num">4.3 TB</td><td class="num">12 min</td><td class="num">6 min</td></tr>
+    <tr><td>HTTP into RAM</td><td class="num">6.0 GB</td><td class="num">6.0 TB</td><td class="num">17 min</td><td class="num">8 min</td></tr>
+    <tr class="best"><td>On demand, boot</td><td class="num">60 MB</td><td class="num">60 GB</td><td class="num">10 s</td><td class="num">5 s</td></tr>
+    <tr><td>On demand, first CUDA job (realistic: 0.5 to 1 GB of libraries)</td><td class="num">0.5 to 1 GB</td><td class="num">0.5 to 1 TB</td><td class="num">1.5 to 3 min</td><td class="num">0.7 to 1.5 min</td></tr>
+    <tr><td>On demand, first CUDA job (worst case: the whole toolkit)</td><td class="num">3.8 GB</td><td class="num">3.8 TB</td><td class="num">11 min</td><td class="num">5 min</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>And the memory: a thousand nodes running livenet with the CUDA image keep 4.6 TB of RAM busy
+with copies of the same image; on demand, 0.3 TB. To grow, on-demand delivery scales out by adding
+servers: NVMe and iSCSI multipath spread the load over every path, NFS through one virtual IP per
+server or haproxy. At large scale, two things deserve attention: NVMe/TCP opens one connection per
+CPU core by default (our module can limit it), and image servers need enough RAM to keep the
+in-use part of each image in their page cache.</p>
+
+<h3>Reliability</h3>
+<ul>
+  <li><strong>One server lost:</strong> 3 to 16 seconds of pause, zero errors, for NVMe/TCP, NFS
+  (EROFS-backed) and iSCSI, on the four distributions. The lost path comes back by itself.</li>
+  <li><strong>All servers lost:</strong> on-demand nodes pause on their next read of a file that
+  is not in memory, and resume when a server returns (NFS and iSCSI wait forever, NVMe/TCP 10
+  minutes by default). Whether to wait or to fail the jobs is a site policy to choose. We did not
+  test this case.</li>
+  <li><strong>In-RAM boot</strong> remains the most robust at run time (servers are only needed at
+  boot), and the most expensive at boot and in memory.</li>
+</ul>
+
+<h3>Simplicity</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th></th><th>NVMe/TCP</th><th>NFS EROFS-backed</th><th>iSCSI</th><th>In RAM</th></tr></thead>
+  <tbody>
+    <tr><td>Server setup</td><td>about 15 lines of configfs</td><td>mount + export</td><td>targetcli + configfs</td><td>files over HTTP</td></tr>
+    <tr><td>Failover</td><td>in the kernel, nothing to add</td><td>keepalived or haproxy</td><td>multipathd + iscsid</td><td>not needed</td></tr>
+    <tr><td>Problems met</td><td>none after setup</td><td>stale handles with tree copies</td><td>7 fixes</td><td>initramfs <code>/run</code> too small</td></tr>
+    <tr><td>Debugging</td><td><code>nvme list-subsys</code></td><td>easiest: files visible on the server</td><td>several daemons and timeouts</td><td>easy</td></tr>
+    <tr><td>Update</td><td colspan="4">new immutable version + rolling reboot; hot fix in the nodes' overlays meanwhile</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="recommendations">Conclusion and recommendations</h2>
+
+<p>The study answers its question: <strong>yes, diskless nodes can stop carrying their image in
+RAM</strong>, without giving up reliability, on all four distributions and on every architecture
+BlueBanquise supports. Here is the design we recommend for the next <code>bluebanquise-diskless</code>:</p>
+
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 440" role="img" aria-labelledby="archTitle">
+    <title id="archTitle">Recommended architecture: two image servers export the same EROFS file over NVMe/TCP; the node sees one disk with two paths, mounts it read-only and adds a RAM overlay</title>
+    <rect class="boxb" x="60" y="20" width="280" height="112" rx="10"/>
+    <text class="t" x="200" y="44" text-anchor="middle">Image server A</text>
+    <rect class="box" x="85" y="56" width="230" height="28" rx="6"/>
+    <text class="mono" x="200" y="75" text-anchor="middle">cluster-image-v3.erofs</text>
+    <text class="m" x="200" y="104" text-anchor="middle">NVMe/TCP target</text>
+    <text class="m" x="200" y="121" text-anchor="middle">same name, same namespace ID</text>
+    <rect class="boxb" x="420" y="20" width="280" height="112" rx="10"/>
+    <text class="t" x="560" y="44" text-anchor="middle">Image server B</text>
+    <rect class="box" x="445" y="56" width="230" height="28" rx="6"/>
+    <text class="mono" x="560" y="75" text-anchor="middle">cluster-image-v3.erofs</text>
+    <text class="m" x="560" y="104" text-anchor="middle">NVMe/TCP target</text>
+    <text class="m" x="560" y="121" text-anchor="middle">same name, same namespace ID</text>
+    <text class="m" x="380" y="72" text-anchor="middle">identical</text>
+    <text class="m" x="380" y="88" text-anchor="middle">bytes</text>
+    <path class="wireb" d="M200 132 C 200 190, 300 200, 330 246"/>
+    <path class="wireb" d="M560 132 C 560 190, 460 200, 430 246"/>
+    <text class="m" x="236" y="196" text-anchor="end">path 1</text>
+    <text class="m" x="524" y="196">path 2</text>
+    <rect class="box" x="150" y="236" width="460" height="196" rx="12"/>
+    <rect class="boxb" x="180" y="246" width="400" height="36" rx="6"/>
+    <text x="380" y="269" text-anchor="middle">NVMe native multipath: one disk, two paths</text>
+    <line class="wire" x1="277" y1="282" x2="277" y2="300"/>
+    <rect class="boxs" x="180" y="300" width="195" height="52" rx="6"/>
+    <text class="t" x="277" y="322" text-anchor="middle">EROFS image</text>
+    <text class="m" x="277" y="341" text-anchor="middle">read-only, shared, on demand</text>
+    <rect class="boxs" x="385" y="300" width="195" height="52" rx="6"/>
+    <text class="t" x="482" y="322" text-anchor="middle">tmpfs</text>
+    <text class="m" x="482" y="341" text-anchor="middle">read-write, this node's changes</text>
+    <line class="wire" x1="277" y1="352" x2="277" y2="370"/>
+    <line class="wire" x1="482" y1="352" x2="482" y2="370"/>
+    <rect class="boxb" x="180" y="370" width="400" height="36" rx="6"/>
+    <text x="380" y="393" text-anchor="middle">overlayfs: the node's root filesystem /</text>
+    <text class="m" x="380" y="424" text-anchor="middle">Diskless node (x86_64, arm64 or riscv64), booted by one dracut module</text>
+  </svg>
+  </div>
+  <figcaption>If server A disappears, the node keeps reading through path 2 after a pause of
+  about 8 seconds, and takes path 1 back when A returns. Nothing outside the kernel is involved.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>By default: NVMe/TCP with native multipath, an EROFS image, and a RAM overlay.</strong>
+  The least RAM, the least boot traffic, the least server CPU, and failover handled by the kernel
+  itself. It works on the four distributions, with one caveat to keep in mind: on RHEL 10 servers
+  the target is shipped but marked unmaintained by Red Hat.</li>
+  <li><strong>Second option: read-only NFS, exporting the same EROFS image from every
+  server.</strong> For sites that prefer a fully supported server on RHEL, or like to see the
+  files on the server. It costs more server CPU and about 40% more traffic. A virtual IP is enough
+  for failover; Oxedions' haproxy front end is worth it when one server is not enough. Exporting
+  a plain tree stays handy to debug an image, but not for failover or hot fixes.</li>
+  <li><strong>Keep the in-RAM boot</strong> (livenet, now working on Debian and Ubuntu too) for
+  small images and for nodes that must not depend on a server after boot. Not for 4 to 6 GB
+  images.</li>
+  <li><strong>iSCSI only where NVMe/TCP is not acceptable</strong>: it works, but with more daemons
+  and more traps. <strong>NBD: not recommended</strong>, it cannot fail over.</li>
+  <li><strong>One BlueBanquise dracut module</strong> for every transport and distribution, and
+  <strong>immutable, versioned images</strong> built in a chroot or dumped from a node, with the
+  hot fix procedure above and rolling reboots for new versions.</li>
+</ol>
+
+<h3>Image lifecycle</h3>
+<figure>
+  <div class="diagram">
+  <svg class="dg" viewBox="0 0 760 260" role="img" aria-labelledby="lifeTitle">
+    <title id="lifeTitle">Image lifecycle: build or dump a tree, pack it as an immutable version, serve it from every server, boot nodes; hot fixes go to the nodes' overlays and into the next version</title>
+    <defs>
+      <marker id="arrL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#616e7c"/>
+      </marker>
+    </defs>
+    <rect class="box" x="20" y="30" width="130" height="58" rx="8"/>
+    <text class="t" x="85" y="54" text-anchor="middle">Build</text>
+    <text class="m" x="85" y="73" text-anchor="middle">container + chroot</text>
+    <rect class="box" x="185" y="30" width="110" height="58" rx="8"/>
+    <text class="t" x="240" y="54" text-anchor="middle">Tree</text>
+    <text class="m" x="240" y="73" text-anchor="middle">editable</text>
+    <rect class="boxb" x="330" y="30" width="140" height="58" rx="8"/>
+    <text class="t" x="400" y="54" text-anchor="middle">Version vN</text>
+    <text class="m" x="400" y="73" text-anchor="middle">EROFS, immutable</text>
+    <rect class="box" x="505" y="30" width="110" height="58" rx="8"/>
+    <text class="t" x="560" y="54" text-anchor="middle">Servers</text>
+    <text class="m" x="560" y="73" text-anchor="middle">same bytes</text>
+    <rect class="box" x="650" y="30" width="95" height="58" rx="8"/>
+    <text class="t" x="697" y="54" text-anchor="middle">Nodes</text>
+    <text class="m" x="697" y="73" text-anchor="middle">RAM overlay</text>
+    <line class="wire" x1="150" y1="59" x2="183" y2="59" marker-end="url(#arrL)"/>
+    <line class="wire" x1="295" y1="59" x2="328" y2="59" marker-end="url(#arrL)"/>
+    <text class="m" x="312" y="22" text-anchor="middle">pack</text>
+    <line class="wire" x1="470" y1="59" x2="503" y2="59" marker-end="url(#arrL)"/>
+    <text class="m" x="487" y="22" text-anchor="middle">sync</text>
+    <line class="wire" x1="615" y1="59" x2="648" y2="59" marker-end="url(#arrL)"/>
+    <text class="m" x="632" y="22" text-anchor="middle">boot</text>
+    <path class="wire" d="M697 88 L697 128 L240 128 L240 90" marker-end="url(#arrL)"/>
+    <text class="m" x="468" y="120" text-anchor="middle">dump a node (initramfs rebuilt on the node, any architecture)</text>
+    <rect class="boxs" x="20" y="160" width="725" height="84" rx="10"/>
+    <text class="t" x="40" y="186">Hot fix</text>
+    <text x="40" y="208">1. Now: apply the fix in every node's overlay, all nodes in parallel.</text>
+    <text x="40" y="230">2. Meanwhile: clone the tree, apply the same fix, pack vN+1; nodes take it at their next reboot.</text>
+  </svg>
+  </div>
+  <figcaption>A version never changes once packed. Servers keep serving a version as long as one
+  node runs it, so upgrades can roll at the cluster's pace.</figcaption>
+</figure>
+
+<h3>What we believed, what we found</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>At the start</th><th>At the end</th></tr></thead>
+  <tbody>
+    <tr><td>livenet cannot serve Debian-family nodes</td><td>Debian 13 and Ubuntu 26.04 ship dracut: livenet boots both</td></tr>
+    <tr><td>RHEL ships no NVMe/TCP target</td><td>RHEL 10 ships it and it works, marked "unmaintained" by Red Hat</td></tr>
+    <tr><td>The RHEL kernel may lack NBD</td><td>RHEL 10 ships the NBD client</td></tr>
+    <tr><td>Separate tree copies behind NFS may break failover</td><td>Confirmed: the node stays stuck. Solved by exporting the same EROFS file everywhere</td></tr>
+    <tr><td>haproxy active/active in front of NFS</td><td>Works on the EROFS-backed export: 3.7 s failover, load split between servers</td></tr>
+    <tr><td>iSCSI with multipath is proven at scale</td><td>True, zero errors in the end, but it took seven fixes to get there</td></tr>
+    <tr><td>NBD as a simple block option</td><td>Simple, but no failover</td></tr>
+    <tr><td>Hot fixes by editing the shared image</td><td>Unsafe (stale file handles): fix the nodes' overlays and publish a new version</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>What this study did not cover</h3>
+<p>To be fair about the limits of a small lab:</p>
+<ul>
+  <li>the numbers come from virtual machines on a single hypervisor, with a virtual network much
+  faster than a real one; large-scale figures are extrapolated;</li>
+  <li>losing every server at once was not tested, nor the effect of many-core nodes on NVMe/TCP
+  connection counts;</li>
+  <li>arm64 and riscv64 nodes were emulated, started directly by QEMU rather than through a real
+  firmware network boot;</li>
+  <li>a few ideas from the first step were left for later: NFS-Ganesha, a hybrid with a small core
+  in RAM and heavy layers from the network, lazy fetching of the image over HTTP, and
+  container-based or mkosi image builds.</li>
+</ul>
+
+<h3>What comes next</h3>
+<p>The next step is the new <code>bluebanquise-diskless</code> tool itself, built on these
+results: versioned EROFS images, the BlueBanquise dracut module, NVMe/TCP and NFS serving from
+several image servers, image creation by build and by dump on any architecture, and the hot fix
+procedure. The prototypes, measures and a detailed design brief are kept with the BlueBanquise
+infrastructure lab, ready for that work.</p>
+
+<div class="note">Thank you to Oxedions for the ideas that shaped this study (the haproxy front
+end, the hot fix procedure, the multi-architecture workflow), and to every BlueBanquise user who
+took the time to tell us what hurt with diskless nodes. This study exists because of your
+feedback. We hope it helps, and we would love to hear your thoughts.</div>
+
+<!-- ===================================================================== -->
+<h2 id="appendix">Appendix: the bbdl dracut module</h2>
+
+<p>All the boots of this study, on the four distributions and the three architectures, went
+through one small dracut module, <code>bbdl</code> (BlueBanquise diskless). It is a prototype
+written for the study: it will be reworked for the new tool (names such as
+<code>nqn.2026-12.lab.bblab</code> and <code>/srv/dl/export</code> come from our lab), but it shows
+how little is needed. We share it here under the MIT license, like the rest of BlueBanquise.</p>
+
+<p>dracut runs it in three parts:</p>
+<ul>
+  <li><code>module-setup.sh</code> tells dracut what to put in the initramfs: the kernel modules
+  (overlay, erofs, squashfs, NFS, NVMe/TCP, iSCSI, NBD, multipath) and the tools of each
+  transport.</li>
+  <li><code>bbdl-cmdline.sh</code> claims <code>root=bbdl</code> and queues the real work until the
+  network is up.</li>
+  <li><code>bbdl-root.sh</code> attaches the image through the chosen transport, mounts it
+  read-only, builds the overlay, and writes the node's hostname.</li>
+</ul>
+
+<p>The node gets its parameters from the kernel command line that iPXE passes, for example:</p>
+<pre class="code"><code>root=bbdl rd.neednet=1 ip=dhcp bbdl.transport=nvme
+bbdl.servers=10.20.0.1,10.20.0.2 bbdl.image=cluster-image-v3 bbdl.hostname=${hostname}</code></pre>
+
+<p>The overlay itself, the part that keeps the image out of the node's RAM, is three lines: a
+tmpfs for the node's changes, and overlayfs to merge it with the read-only image mounted on
+<code>$LOWER</code>. dracut then switches to <code>$NEWROOT</code> and the node boots on it.</p>
+<pre class="code"><code>mount -t tmpfs -o mode=0755,size=&quot;$overlay_size&quot; bbdl-rw $RW
+mkdir -p $RW/upper $RW/work
+mount -t overlay -o lowerdir=$LOWER,upperdir=$RW/upper,workdir=$RW/work bbdl-root &quot;$NEWROOT&quot; || exit 1</code></pre>
+
+<p>The complete module, as used for the final measures (installed in the image as
+<code>/usr/lib/dracut/modules.d/95bbdl/</code>, and enabled with
+<code>add_dracutmodules+=" bbdl "</code> in the dracut configuration):</p>
+
+<div class="file">module-setup.sh</div>
+<pre class="code"><code><span class="c">#!/bin/bash</span>
+<span class="c"># bbdl: BlueBanquise diskless root. Attaches a read-only image (NFS tree,</span>
+<span class="c"># EROFS/squashfs file downloaded into RAM, or EROFS block device over NVMe/TCP,</span>
+<span class="c"># iSCSI or NBD) and puts a tmpfs overlay on top of it as the root filesystem.</span>
+<span class="c"># Kernel command line: root=bbdl bbdl.transport=... (see bbdl-root.sh).</span>
+
+check() {
+<span class="c">    # Only when asked (dracut.conf add_dracutmodules+=&quot; bbdl &quot;).</span>
+    return 255
+}
+
+depends() {
+    echo network
+}
+
+installkernel() {
+    hostonly=&#x27;&#x27; instmods overlay erofs squashfs loop \
+        nfs nfsv3 nfsv4 sunrpc \
+        nvme-tcp nvme-fabrics \
+        nbd \
+        iscsi_tcp libiscsi_tcp \
+        dm-multipath dm-round-robin dm-service-time
+}
+
+install() {
+    inst_multiple -o mount.nfs mount.nfs4 nvme nbd-client iscsistart curl blkid losetup \
+        multipath multipathd
+    inst_multiple ip awk sed grep mount umount mkdir sleep date cat head tr wc cut ls mountpoint readlink
+<span class="c">    # libtirpc (mount.nfs) resolves &quot;tcp&quot; through /etc/protocols.</span>
+    inst_multiple -o /etc/protocols /etc/services /etc/netconfig
+    inst_hook cmdline 90 &quot;$moddir/bbdl-cmdline.sh&quot;
+    inst_script &quot;$moddir/bbdl-root.sh&quot; /sbin/bbdl-root
+}</code></pre>
+
+<div class="file">bbdl-cmdline.sh</div>
+<pre class="code"><code><span class="c">#!/bin/sh</span>
+<span class="c"># root=bbdl: the root filesystem is assembled by /sbin/bbdl-root, from the</span>
+<span class="c"># initqueue, once the network is up (rd.neednet=1 ip=dhcp).</span>
+
+[ &quot;$root&quot; = &quot;bbdl&quot; ] || return 0
+
+rootok=1
+mkdir -p /run/bbdl
+/sbin/initqueue --settled --unique --name bbdl-root /sbin/bbdl-root
+echo &#x27;[ -e /run/bbdl/done ]&#x27; &gt; &quot;$hookdir/initqueue/finished/bbdl.sh&quot;</code></pre>
+
+<div class="file">bbdl-root.sh</div>
+<pre class="code"><code><span class="c">#!/bin/sh</span>
+<span class="c"># Assemble the diskless root, called by the initqueue until it succeeds.</span>
+<span class="c">#</span>
+<span class="c"># Kernel command line:</span>
+<span class="c">#   root=bbdl rd.neednet=1 ip=dhcp</span>
+<span class="c">#   bbdl.transport=nfs|http-ram|nvme|iscsi|nbd</span>
+<span class="c">#   bbdl.servers=10.20.0.1[,10.20.0.2]   servers or VIPs, in preference order</span>
+<span class="c">#   bbdl.image=&lt;name&gt;                    image name (NFS path, file, LUN, namespace, export)</span>
+<span class="c">#   bbdl.format=erofs|squashfs           http-ram only, default erofs</span>
+<span class="c">#   bbdl.nfsopts=&lt;mount options&gt;         nfs only, default below</span>
+<span class="c">#   bbdl.overlay_size=&lt;tmpfs size&gt;       default 50%</span>
+<span class="c">#   bbdl.readahead=&lt;KB&gt;                  block transports, default 128</span>
+<span class="c">#   bbdl.nvme_queues=&lt;n&gt;                 nvme only, I/O queues (TCP connections) per server</span>
+<span class="c">#   bbdl.hostname=&lt;name&gt;                 written to /etc/hostname of the overlay</span>
+<span class="c">#</span>
+<span class="c"># Result: /run/bbdl/lower (read-only image), /run/bbdl/rw (tmpfs upper and</span>
+<span class="c"># work dirs), overlay mounted on $NEWROOT. Timings in /run/bbdl/timings.</span>
+
+. /lib/dracut-lib.sh
+
+[ -e /run/bbdl/done ] &amp;&amp; exit 0
+ip -4 -o addr show scope global | grep -q inet || exit 1
+
+transport=$(getarg bbdl.transport=)
+servers=$(getarg bbdl.servers=)
+image=$(getarg bbdl.image=)
+format=$(getarg bbdl.format=)
+format=${format:-erofs}
+overlay_size=$(getarg bbdl.overlay_size=)
+overlay_size=${overlay_size:-50%}
+nvme_queues=$(getarg bbdl.nvme_queues=)
+nfsopts=$(getarg bbdl.nfsopts=)
+nfsopts=${nfsopts:-ro,vers=3,proto=tcp,port=2049,mountport=20048,mountproto=tcp,nolock,nocto,actimeo=3600,hard}
+servers=$(echo &quot;$servers&quot; | tr &#x27;,&#x27; &#x27; &#x27;)
+first=${servers%% *}
+
+LOWER=/run/bbdl/lower
+RW=/run/bbdl/rw
+mkdir -p $LOWER $RW
+timing() { echo &quot;$(date +%s.%N) $*&quot; &gt;&gt; /run/bbdl/timings; }
+timing start transport=$transport image=$image servers=&quot;$servers&quot;
+
+<span class="c"># Wait for a block device to appear, print it.</span>
+wait_dev() {
+    i=0
+    while [ $i -lt 60 ]; do
+        dev=$(eval &quot;$1&quot;)
+        [ -n &quot;$dev&quot; ] &amp;&amp; [ -b &quot;$dev&quot; ] &amp;&amp; { echo &quot;$dev&quot;; return 0; }
+        sleep 0.5
+        i=$((i + 1))
+    done
+    return 1
+}
+
+case &quot;$transport&quot; in
+    nfs)
+<span class="c">        # Tree exported read-only, at /srv/dl/export/&lt;image&gt; on every server.</span>
+        modprobe nfs
+        mount -t nfs -o &quot;$nfsopts&quot; &quot;$first:/srv/dl/export/$image&quot; $LOWER || exit 1
+        ;;
+    http-ram)
+<span class="c">        # Whole image downloaded into RAM (today&#x27;s livenet behaviour). Its own</span>
+<span class="c">        # tmpfs: /run is small in the initramfs (20% of RAM with systemd), a</span>
+<span class="c">        # 1.3 GB image does not fit on a 4 GB node.</span>
+        mkdir -p /run/bbdl/ram
+        mountpoint -q /run/bbdl/ram || mount -t tmpfs -o mode=0700,size=90% bbdl-ram /run/bbdl/ram
+        for s in $servers; do
+            curl -fsS -o /run/bbdl/ram/image &quot;http://$s/images/$image.$format&quot; &amp;&amp; break
+        done
+        [ -s /run/bbdl/ram/image ] || exit 1
+        timing downloaded
+        if [ &quot;$format&quot; = &quot;erofs&quot; ]; then
+            mount -t erofs -o ro /run/bbdl/ram/image $LOWER || exit 1
+        else
+            mount -t squashfs -o ro,loop /run/bbdl/ram/image $LOWER || exit 1
+        fi
+        ;;
+    nvme)
+<span class="c">        # One namespace per image, same subsystem NQN and namespace UUID on</span>
+<span class="c">        # every server: native NVMe multipath merges the paths.</span>
+        modprobe nvme-tcp
+        [ -s /etc/nvme/hostnqn ] || { mkdir -p /etc/nvme; nvme gen-hostnqn &gt; /etc/nvme/hostnqn; }
+<span class="c">        # Connected paths are remembered: this script may run several times.</span>
+        for s in $servers; do
+            [ -e &quot;/run/bbdl/path.$s&quot; ] &amp;&amp; continue
+<span class="c">            # One TCP connection per I/O queue, one queue per CPU by default:</span>
+<span class="c">            # a 128-core node opens 129 per server. bbdl.nvme_queues limits it.</span>
+            nvme connect -t tcp -a &quot;$s&quot; -s 4420 -n &quot;nqn.2026-12.lab.bblab:$image&quot; ${nvme_queues:+-i $nvme_queues} \
+                &amp;&amp; &gt; &quot;/run/bbdl/path.$s&quot; || warn &quot;bbdl: nvme connect $s failed&quot;
+        done
+        dev=$(wait_dev &#x27;ls /dev/nvme*n1 2&gt;/dev/null | head -1&#x27;) || exit 1
+        mount -t erofs -o ro &quot;$dev&quot; $LOWER || exit 1
+        ;;
+    iscsi)
+<span class="c">        # One LUN per image, same target name on every server, dm-multipath</span>
+<span class="c">        # on top.</span>
+        modprobe iscsi_tcp
+<span class="c">        # A name per node: the target treats a second login under the same</span>
+<span class="c">        # initiator name as a session reinstatement and drops the first node</span>
+<span class="c">        # (seen in a boot storm: every node was &quot;localhost&quot; in the initramfs).</span>
+        id=$(getarg bbdl.hostname=)
+        [ -n &quot;$id&quot; ] || id=$(cat /sys/class/net/e*/address 2&gt; /dev/null | head -1 | tr -d :)
+        initiator=&quot;iqn.2026-12.lab.bblab:$id&quot;
+        for s in $servers; do
+            [ -e &quot;/run/bbdl/path.$s&quot; ] &amp;&amp; continue
+<span class="c">            # Dead target detection by NOP-Out every 5 s (Leap 16&#x27;s iscsid.conf</span>
+<span class="c">            # disables it: a crash then stalls 50 s). The recovery timeout is</span>
+<span class="c">            # multipath&#x27;s (fast_io_fail_tmo, 5 s by default, set in sysfs).</span>
+            iscsistart -i &quot;$initiator&quot; -t &quot;iqn.2026-12.lab.bblab:$image&quot; -g 1 -a &quot;$s&quot; -p 3260 \
+                -P &quot;node.conn[0].timeo.noop_out_interval=5&quot; -P &quot;node.conn[0].timeo.noop_out_timeout=5&quot; \
+                &amp;&amp; &gt; &quot;/run/bbdl/path.$s&quot; || warn &quot;bbdl: iscsi login $s failed&quot;
+        done
+<span class="c">        # dm-multipath always, even with one server: the distribution&#x27;s</span>
+<span class="c">        # multipathd may claim the disk anyway (Leap 16 does), and a second</span>
+<span class="c">        # server can be added later. Default settings ignore a WWID they never</span>
+<span class="c">        # saw: take every path. No path left: queue the I/O until one comes</span>
+<span class="c">        # back, like an NFS hard mount (the LIO default fails it after 60 s:</span>
+<span class="c">        # I/O errors on the root). The same file goes to the node (below).</span>
+        mkdir -p /etc/multipath
+        printf &#x27;defaults {\n    find_multipaths no\n    user_friendly_names yes\n}\noverrides {\n    no_path_retry queue\n}\n&#x27; &gt; /etc/multipath.conf
+        modprobe dm-multipath
+        modprobe dm-round-robin
+        multipathd reconfigure &gt; /dev/null 2&gt;&amp;1 || true
+        multipath -v1 &gt; /dev/null 2&gt;&amp;1
+<span class="c">        # The map on top of the iSCSI disk, whatever its name.</span>
+        iscsi_map() {
+            for p in /dev/disk/by-path/*iscsi*; do
+                [ -e &quot;$p&quot; ] || continue
+                d=$(readlink -f &quot;$p&quot;); d=${d##*/}
+                h=$(ls &quot;/sys/block/$d/holders&quot; 2&gt; /dev/null | head -1)
+                [ -n &quot;$h&quot; ] &amp;&amp; { echo &quot;/dev/$h&quot;; return 0; }
+            done
+            multipath -v1 &gt; /dev/null 2&gt;&amp;1
+        }
+        dev=$(wait_dev iscsi_map) || exit 1
+        mount -t erofs -o ro &quot;$dev&quot; $LOWER || exit 1
+        ;;
+    nbd)
+        modprobe nbd
+<span class="c">        # Netlink mode: the kernel owns the connection, nbd-client exits. It is</span>
+<span class="c">        # not reconnected if the server dies (I/O errors after the kernel&#x27;s</span>
+<span class="c">        # dead connection timeout). The ioctl mode (-nonetlink -persist)</span>
+<span class="c">        # would reconnect, but its daemon dies with the initramfs services.</span>
+        [ -e /run/bbdl/path.nbd ] || { nbd-client &quot;$first&quot; 10809 /dev/nbd0 -N &quot;$image&quot; -readonly &amp;&amp; &gt; /run/bbdl/path.nbd; } || exit 1
+        dev=/dev/nbd0
+        mount -t erofs -o ro $dev $LOWER || exit 1
+        ;;
+    *)
+        warn &quot;bbdl: unknown transport &#x27;$transport&#x27;&quot;
+        exit 1
+        ;;
+esac
+<span class="c"># Block transports: a fixed read-ahead. LIO advertises an 8 MB optimal I/O</span>
+<span class="c"># size, the kernel then reads ahead 16 MB: 400 MB read at boot of the CUDA</span>
+<span class="c"># image instead of 45.</span>
+if [ -n &quot;$dev&quot; ] &amp;&amp; [ -e &quot;/sys/block/${dev##*/}/queue/read_ahead_kb&quot; ]; then
+    readahead=$(getarg bbdl.readahead=)
+    echo &quot;${readahead:-128}&quot; &gt; &quot;/sys/block/${dev##*/}/queue/read_ahead_kb&quot;
+fi
+timing lower-mounted
+
+mount -t tmpfs -o mode=0755,size=&quot;$overlay_size&quot; bbdl-rw $RW
+mkdir -p $RW/upper $RW/work
+mount -t overlay -o lowerdir=$LOWER,upperdir=$RW/upper,workdir=$RW/work bbdl-root &quot;$NEWROOT&quot; || exit 1
+timing root-mounted
+
+<span class="c"># Node identity: the image is generic. The hostname comes from the boot</span>
+<span class="c"># script (iPXE knows the DHCP one), so it is the same on every distribution</span>
+<span class="c"># whatever manages the network.</span>
+hostname=$(getarg bbdl.hostname=)
+[ -n &quot;$hostname&quot; ] &amp;&amp; echo &quot;$hostname&quot; &gt; &quot;$NEWROOT/etc/hostname&quot;
+if [ &quot;$transport&quot; = &quot;iscsi&quot; ]; then
+    [ -e /etc/multipath.conf ] &amp;&amp; cp /etc/multipath.conf &quot;$NEWROOT/etc/multipath.conf&quot;
+<span class="c">    # Sessions opened here are not managed by anyone after switch root: a</span>
+<span class="c">    # lost path would never come back. The node&#x27;s iscsid adopts them at its</span>
+<span class="c">    # start (no node record needed: &quot;default and currently negotiated</span>
+<span class="c">    # values&quot;), and multipathd reinstates the paths. Neither is started by</span>
+<span class="c">    # default on every distribution: wanted here. The NOP-Out settings come</span>
+<span class="c">    # from iscsid.conf at the adoption (Leap 16: disabled). No discovery and</span>
+<span class="c">    # no restart of iscsid at boot: that raced with the adoption (re-login</span>
+<span class="c">    # cut in the middle, root lost on Rocky 10).</span>
+    mkdir -p &quot;$NEWROOT/etc/iscsi&quot; &quot;$NEWROOT/etc/systemd/system/multi-user.target.d&quot;
+    echo &quot;InitiatorName=$initiator&quot; &gt; &quot;$NEWROOT/etc/iscsi/initiatorname.iscsi&quot;
+    [ -f &quot;$NEWROOT/etc/iscsi/iscsid.conf&quot; ] &amp;&amp; sed -i -E \
+        -e &#x27;s/^#? *(node\.conn\[0\]\.timeo\.noop_out_(interval|timeout)) *=.*/\1 = 5/&#x27; \
+        &quot;$NEWROOT/etc/iscsi/iscsid.conf&quot;
+    printf &#x27;[Unit]\nWants=iscsid.service multipathd.service\n&#x27; \
+        &gt; &quot;$NEWROOT/etc/systemd/system/multi-user.target.d/bbdl-iscsi.conf&quot;
+fi
+: &gt; /run/bbdl/done
+exit 0</code></pre>
+
+</main>
+
+<footer class="site-footer">
+  <div class="inner">BlueBanquise diskless study, December 2026 · <a href="https://bluebanquise.com">bluebanquise.com</a> · MIT license.</div>
+</footer>
+
+</body>
+</html>
