@@ -95,3 +95,7 @@
     - podman_configure_local_registry | bool
   tags:
     - always
+
+- name: podman <|> Include tasks for crontab watchdog
+  ansible.builtin.include_tasks: watchdog.yml
+  when: podman_watchdog_enable | bool

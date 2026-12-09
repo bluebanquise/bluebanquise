@@ -20,3 +20,8 @@ podman_local_registry_group: root
 podman_registry_container_path: /var/www/html/images/registry-2.tgz
 podman_registry_container: registry
 podman_registry_container_tag: "2"
+
+# Watchdog to kill degraded pods
+podman_watchdog_enable: false
+podman_watchdog_path: /usr/local/bin/podman-watchdog.sh
+podman_watchdog_time_grace: 20
