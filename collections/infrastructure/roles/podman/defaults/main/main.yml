@@ -78,3 +78,11 @@ podman_sudo_user: bluebanquise
 # do manual creation of /etc/subuid and /etc/subguid
 # see vars/*.yml files for OS specific settings
 podman_manual_mapping: false
+
+
+####################
+# crontab section
+####################
+podman_watchdog_enable: false
+podman_watchdog_path: /usr/local/bin/podman-watchdog.sh
+podman_watchdog_time_grace: 20
