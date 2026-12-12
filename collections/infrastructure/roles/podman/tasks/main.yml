@@ -39,4 +39,3 @@
 
 - name: podman <|> Include tasks for crontab watchdog
   ansible.builtin.include_tasks: watchdog.yml
-  when: podman_watchdog_enable | bool

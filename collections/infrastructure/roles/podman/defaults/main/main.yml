@@ -86,3 +86,4 @@ podman_manual_mapping: false
 podman_watchdog_enable: false
 podman_watchdog_path: /usr/local/bin/podman-watchdog.sh
 podman_watchdog_time_grace: 20
+podman_watchdog_job_name: bb-podman-watchdog

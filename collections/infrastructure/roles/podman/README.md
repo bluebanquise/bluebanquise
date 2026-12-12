@@ -57,6 +57,7 @@ Variables for this role:
 | podman_watchdog_enable | false | Enable the watchdog to kill degraded pods. |
 | podman_watchdog_path | /usr/local/bin/podman-watchdog.sh | Path to the watchdog script, executed via crontab. |
 | podman_watchdog_time_grace | 20 | Time of grace to wait before killing new pods (minutes). |
+| podman_watchdog_job_name | bb-podman-watchdog | Name of the cron job that manages the watchdog. |
 
 ## Dependencies
 
@@ -143,8 +144,9 @@ where the paths in `podman_registry_crt_path` and `podman_registry_key_path` mus
 
 * Running podman pods may produce, over time, pods in the Degraded state.
 * If these pods are managed by systemd, e.g. via Quadlets, then the service may not detect the Degraded state.`
-* This role can optionally kill degradeded pods so that the failure state is detected by systemd (the service may restart the pod if so configured). The behavior is managed by the `podman_watchdog_enabled` parameter.
-* The watchdog is implemented by a crontab job that runs every minute to check the state of pods.
+* This role can optionally kill degradeded pods so that the failure state is detected by systemd (the service may restart the pod if so configured).
+* The watchdog is implemented by a crontab job that runs every minute to check the state of pods, the name of the cron job is given by the `podman_watchdog_job_name` parameter.
+* The behavior is managed by the `podman_watchdog_enabled` parameter: if the parameter is true, then the watchdog is deployed via a cron job. If the parameter is false, then the cron job is ensured to be absent.
 * The role sets a time of grace to allow new pods time to be properly deployed before they are eligible for cleanup by the watchdog. The time of grace must account for the time it takes for new pods to move to "Running" state, as it is possible that the state becomes temporarily "Degraded" during a normal pod starting phase. The default 20 minutes (`podman_watchdog_time_grace` parameter) may be reduced if pods are expected to start quickly.
 
 ## License and Author
