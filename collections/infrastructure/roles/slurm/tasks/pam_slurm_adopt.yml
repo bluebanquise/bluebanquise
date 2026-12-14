@@ -1,7 +1,7 @@
 ---
 - name: "package <|> Install pam_slurm_adopt"
   ansible.builtin.package:
-    name: "slurm-pam_slurm"
+    name: "{{ slurm_packages_to_install[slurm_packages_source]['pam_slurm_adopt'] | default(slurm_packages_to_install['pam_slurm_adopt']) }}"
     state: present
   tags:
     - package
