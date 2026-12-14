@@ -92,6 +92,12 @@ slurm_acct_gather_profile_influxdb_rt_policy: ""
 slurm_acct_gather_profile_influxdb_user: ""
 slurm_acct_gather_profile_influxdb_timeout: 10
 
+## pam_slurm_adopt (used only when slurm_pam_slurm_adopt_enable is true)
+# Users that can always ssh to compute nodes, even without a running job.
+# A user name, or a group name in parentheses, e.g. [root, (admins)]
+slurm_pam_slurm_adopt_allowed_users:
+  - bluebanquise
+
 ## Handlers control
 slurm_allow_scontrol_handler: true
 
