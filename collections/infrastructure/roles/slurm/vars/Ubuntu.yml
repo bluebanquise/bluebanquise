@@ -2,6 +2,7 @@
 slurm_home_path: /etc/slurm
 slurm_mysql_cnf_dir: /etc/mysql/conf.d/
 slurm_major_version: 26
+slurm_pam_slurm_adopt_after_line: "# account  required     pam_access.so"
 slurm_packages_to_install:
   bluebanquise:
     controller:
