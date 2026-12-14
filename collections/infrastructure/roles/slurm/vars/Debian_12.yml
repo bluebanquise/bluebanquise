@@ -32,6 +32,8 @@ slurm_packages_to_install:
       - slurm-smd
       - slurm-smd-dev
       - slurm-smd-client
+    pam_slurm_adopt:
+      - slurm-smd-libpam-slurm-adopt
   # Package names checked on Debian 12 (slurm 22.05): slurm-wlm-* daemon packages do not exist
   distribution:
     controller:
@@ -62,3 +64,5 @@ slurm_packages_to_install:
       - slurm-wlm
       - libslurm-dev
       - slurm-client
+    pam_slurm_adopt:
+      - libpam-slurm-adopt
