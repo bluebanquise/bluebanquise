@@ -66,6 +66,11 @@ Signed-off-by: Your Name <your.email@example.com>
 
 Please use your real name and a valid email address.
 
+Commits written by an AI agent are the one exception: an AI agent cannot certify the DCO, so it
+never signs off its own commits. The maintainer who reviewed the work signs it off instead, and the
+agent stays the author of the commit. The DCO check knows these AI authors and the maintainers who
+can sign for them (`.github/workflows/dco.yml`).
+
 Forgot to sign off? You can fix it before pushing again:
 
 ```
