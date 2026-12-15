@@ -1,0 +1,54 @@
+name: DCO
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    name: DCO sign-off check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check that every commit is signed off by its author
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # An AI agent cannot certify the DCO. Commits written by one of these AI authors
+          # must be signed off by one of these maintainers instead (see CONTRIBUTING.md).
+          AI_AUTHORS: "349813718+ummon-technocore@users.noreply.github.com"
+          AI_REVIEWERS: "oxedions@gmail.com"
+        run: |
+          missing=0
+          # Kept apart from the loop so that a failing git rev-list stops the job (bash -e)
+          commits=$(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA")
+          for sha in $commits; do
+            author_email=$(git log -1 --format='%ae' "$sha")
+            signoffs=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha")
+            if echo " $AI_AUTHORS " | grep -qiF " $author_email "; then
+              expected="$AI_REVIEWERS"
+            else
+              expected="$author_email"
+            fi
+            found=0
+            for email in $expected; do
+              if echo "$signoffs" | grep -qiF "<$email>"; then
+                found=1
+              fi
+            done
+            if [ "$found" -eq 0 ]; then
+              echo "::error::Commit ${sha:0:12} \"$(git log -1 --format='%s' "$sha")\" by <$author_email> has no Signed-off-by line from <$expected>"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Some commits are not signed off. See CONTRIBUTING.md to fix them (git rebase --signoff)."
+            exit 1
+          fi
+          echo "All commits are signed off."

@@ -112,7 +112,7 @@ SlurmctldParameters={{ slurm_slurmctldparameters }}
 # We need to compact all configuration into this single file.
 # -> no includes allowed.
 
-{#- NODES PACKS -#}
+{# NODES PACKS #}
 ### Nodes
 
 {% for node_pack, node_pack_vars in hostvars['localhost']['slurm_equipments_and_partitions']['NodesPacks'].items() %}
