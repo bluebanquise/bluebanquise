@@ -28,3 +28,5 @@ slurm_packages_to_install:
     - libmunge2
     - slurm
     - slurm-devel
+  pam_slurm_adopt:
+    - slurm-pam_slurm

@@ -1,16 +1,40 @@
 ---
 - name: "package <|> Install pam_slurm_adopt"
   ansible.builtin.package:
-    name: "slurm-pam_slurm"
+    name: "{{ slurm_packages_to_install[slurm_packages_source]['pam_slurm_adopt'] | default(slurm_packages_to_install['pam_slurm_adopt']) }}"
     state: present
   tags:
     - package
 
 - name: "lineinfile <|> Ensure pam_slurm_adopt is configured on PAM ssh rules"
-  ansible.builtin.lineinfile:
+  ansible.builtin.blockinfile:
     path: /etc/pam.d/sshd
-    insertafter: '^account'
-    line: "-account    required      pam_slurm_adopt.so #bluebanquise managed"
+    insertafter: '^{{ slurm_pam_slurm_adopt_after_line | default("account")}}'
+    marker: '# {mark} BLUEBANQUISE MANAGED BLOCK'
+    block: |
+      account    sufficient    pam_access.so
+      # Everyone else must be adopted into an active Slurm job
+      -account    required    pam_slurm_adopt.so action_adopt_failure=deny action_generic_failure=deny
+
+- name: Uncomment the deny-all rule in access.conf
+  ansible.builtin.replace:
+    path: /etc/security/access.conf
+    regexp: '^#(-:ALL:ALL)$'
+    replace: '\1'
+    backup: true
+
+# pam_access stops at the first matching rule, so the allow rules must sit
+# before -:ALL:ALL. A block (not one lineinfile per entry) also removes the
+# rule of anyone taken out of the list; an empty list removes the block.
+- name: "blockinfile <|> Allow listed users and groups through pam_access without a job"
+  ansible.builtin.blockinfile:
+    path: /etc/security/access.conf
+    insertbefore: '^-:ALL:ALL\s*$'
+    marker: '# {mark} BLUEBANQUISE MANAGED BLOCK - pam_slurm_adopt allowed users'
+    block: |
+      {% for entry in slurm_pam_slurm_adopt_allowed_users %}
+      +:{{ entry }}:ALL
+      {% endfor %}
 
 - name: "lineinfile <|> Disable pam_systemd in sshd & system-auth - https://slurm.schedmd.com/pam_slurm_adopt.html"
   ansible.builtin.lineinfile:
