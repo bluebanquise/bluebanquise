@@ -54,6 +54,10 @@ Variables for this role:
 | podman_registry_crt_path | '' | string | path where to find X.509 certificate |
 | podman_registry_key_path | '' | string | path where to find private key for X.509 certificate |
 | podman_sh_timeout | 30 | integer | Number of seconds to wait for podmansh logins |
+| podman_watchdog_enable | false | Enable the watchdog to kill degraded pods. |
+| podman_watchdog_path | /usr/local/bin/podman-watchdog.sh | Path to the watchdog script, executed via crontab. |
+| podman_watchdog_time_grace | 20 | Time of grace to wait before killing new pods (minutes). |
+| podman_watchdog_job_name | bb-podman-watchdog | Name of the cron job that manages the watchdog. |
 
 ## Dependencies
 
@@ -136,12 +140,22 @@ podman_registry_key_path: /etc/pki/tls/private/registry.key
 
 where the paths in `podman_registry_crt_path` and `podman_registry_key_path` must point to existing files representing the X.509 certificate and private key, respectively. The paths shown here are recommendations and may be changed.
 
+### Watchdog to kill degraded pods
+
+* Running podman pods may produce, over time, pods in the Degraded state.
+* If these pods are managed by systemd, e.g. via Quadlets, then the service may not detect the Degraded state.`
+* This role can optionally kill degradeded pods so that the failure state is detected by systemd (the service may restart the pod if so configured).
+* The watchdog is implemented by a crontab job that runs every minute to check the state of pods, the name of the cron job is given by the `podman_watchdog_job_name` parameter.
+* The behavior is managed by the `podman_watchdog_enabled` parameter: if the parameter is true, then the watchdog is deployed via a cron job. If the parameter is false, then the cron job is ensured to be absent.
+* The role sets a time of grace to allow new pods time to be properly deployed before they are eligible for cleanup by the watchdog. The time of grace must account for the time it takes for new pods to move to "Running" state, as it is possible that the state becomes temporarily "Degraded" during a normal pod starting phase. The default 20 minutes (`podman_watchdog_time_grace` parameter) may be reduced if pods are expected to start quickly.
+
 ## License and Author
 
 * Author:: @strus38
 
 ## Changelog
 
+* 2.2.0: Add optional watchdog to kill degraded pods <gino.mcevoy@gmail.com>
 * 2.1.4: Use podman default network mode on RedHat 10, while still using slirp4netns on other RedHat versions <loic.guibart@bull.com>
 * 2.1.3: Add podmansh timeout variable <rafael.fonseca@bull.com>
 * 2.1.1: Fix systemd for registry service to allow rc=2, use recommended Type=forking
