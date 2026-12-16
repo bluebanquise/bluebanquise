@@ -7,9 +7,11 @@
     owner: root
     group: root
     mode: '0755'
+  when: podman_watchdog_enable | bool
 
-- name: Create cron
+- name: Ensure cron for watchdog is {{ podman_watchdog_enable | default(false) | ansible.builtin.ternary('present', 'absent') }}
   ansible.builtin.cron:
-    name: podman-watchdog
+    name: "{{ podman_watchdog_job_name }}"
     minute: "*"
-    job: "/usr/bin/flock -n /tmp/podman-watchdog.lock {{ podman_watchdog_path }}"
+    job: /usr/bin/flock -n /tmp/podman-watchdog.lock {{ podman_watchdog_path }}
+    state: "{{ podman_watchdog_enable | bool | ansible.builtin.ternary('present', 'absent') }}"
