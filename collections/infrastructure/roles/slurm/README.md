@@ -353,6 +353,17 @@ By default, pam_slurm_adoption is disabled, to enable it, change the following v
 slurm_pam_slurm_adopt_enable: true
 ```
 
+Users and groups listed in `slurm_pam_slurm_adopt_allowed_users` can always
+ssh to compute nodes, even without a running job (for example admins). Each
+entry is a user name, or a group name in parentheses. The default is
+`["(bluebanquise)"]`; set it to `[]` to allow nobody without a job.
+
+```yaml
+slurm_pam_slurm_adopt_allowed_users:
+  - alice
+  - (admins)
+```
+
 example in your slurm configuration:
 
 ```yaml

@@ -4,6 +4,11 @@ Format: <date> - <author (username or mail or both)> - [role] <change descriptio
 
 * To 3.4.2
 
+* 2026-12-14 - santos-lucas - [slurm] add slurm_pam_slurm adoption feature support for Ubuntu Servers.
+* 2026-12-14 - oxedions - [pxe_stack] Fix rhel auto partitioning (wrong parameter)
+* 2026-12-14 - oxedions, Ummon - [pxe_stack] Default auto partitioning (RedHat, Suse, Debian) now reads os_target_disk from the equipment profile, not from the management node.
+* 2026-12-14 - oxedions, Ummon - [prometheus] Fix prometheus.yml generation: a whitespace-stripping comment glued static_configs to the next line, which broke YAML validation.
+* 2026-12-14 - oxedions, Ummon - [slurm] Fix slurm.conf layout: the "### Nodes" comment was glued to the previous comment line.
 * 2026-12-08 - ginomcevoy - [podman] Add watchdog to kill degraded pods. (#1324)
 * 2026-11-02 - santos-lucas - [prometheus] add manage_service option. 
 * 2026-10-21 - santos-lucas - [prometheus] add possibility to use ansible group patterns (#1303)
