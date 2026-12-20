@@ -2,3 +2,12 @@
 repositories_network:
 repositories_apt_update_cache: true
 repositories_disable_delta_rpm: true
+
+## Ubuntu specific
+
+# Disable unattended-upgrades
+disable_unattended_upgrades: false
+# Also uninstall the unattended-upgrades package
+disable_unattended_upgrades_purge: false
+# Also stop apt from refreshing package lists in the background (apt-daily.timer)
+disable_unattended_upgrades_stop_apt_daily: false
