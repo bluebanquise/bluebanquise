@@ -816,6 +816,9 @@ socket path are set per distribution in the role `vars/`.
 | `override_repositories_environment` | not set | Overrides `os_operating_system.repositories_environment`. |
 | `repositories_apt_update_cache` | `true` | Update apt cache when repositories change (Debian, Ubuntu). |
 | `repositories_disable_delta_rpm` | `true` | Disable delta RPMs (Suse). |
+| `disable_unattended_upgrades` | `false` | Disable unattended upgrades (Ubuntu). |
+| `disable_unattended_upgrades_purge` | `false` | Uninstall the unattended-upgrades package (Ubuntu). |
+| `disable_unattended_upgrades_stop_apt_daily` | `false` | Stop apt from refreshing package lists in the background (Ubuntu). |
 
 ### rsyslog
 
