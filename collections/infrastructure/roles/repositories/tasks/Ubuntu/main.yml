@@ -41,3 +41,7 @@
   notify: command <|> apt update cache
   when:
     - bb_repositories is defined and bb_repositories is not none and bb_repositories is iterable and bb_repositories is not string and bb_repositories is not mapping
+
+- name: include_tasks <|> Disable unattended upgrades
+  ansible.builtin.include_tasks: "unattended_upgrades.yml"
+  when: repositories_disable_unattended_upgrades
