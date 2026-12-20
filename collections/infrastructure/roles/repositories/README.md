@@ -184,11 +184,11 @@ And native repositories will be removed during hosts deployment (PXE install, no
 
 ### Unattended upgrades
 
-On Ubuntu system, it is possible to disable unattended upgrades by setting `disable_unattended_upgrades` to `true`.
+On Ubuntu system, it is possible to disable unattended upgrades by setting `repositories_disable_unattended_upgrades` to `true`.
 It is then also possible to:
 
-* uninstall the unattended-upgrades package, by setting `disable_unattended_upgrades_purge` to `true`
-* stop apt from refreshing package lists in the background (apt-daily.timer), by setting `disable_unattended_upgrades_stop_apt_daily` to `true`
+* uninstall the unattended-upgrades package, by setting `repositories_disable_unattended_upgrades_purge` to `true`
+* stop apt from refreshing package lists in the background (apt-daily.timer), by setting `repositories_disable_unattended_upgrades_stop_apt_daily` to `true`
 
 ## Variables
 
@@ -199,6 +199,6 @@ It is then also possible to:
 | `override_repositories_environment` | not set | Overrides `os_operating_system.repositories_environment`. |
 | `repositories_apt_update_cache` | `true` | Update apt cache when repositories change (Debian, Ubuntu). |
 | `repositories_disable_delta_rpm` | `true` | Disable delta RPMs (Suse). |
-| `disable_unattended_upgrades` | `false` | Disable unattended upgrades (Ubuntu). |
-| `disable_unattended_upgrades_purge` | `false` | Uninstall the unattended-upgrades package (Ubuntu). |
-| `disable_unattended_upgrades_stop_apt_daily` | `false` | Stop apt from refreshing package lists in the background (Ubuntu). |
+| `repositories_disable_unattended_upgrades` | `false` | Disable unattended upgrades (Ubuntu). |
+| `repositories_disable_unattended_upgrades_purge` | `false` | Uninstall the unattended-upgrades package (Ubuntu). |
+| `repositories_disable_unattended_upgrades_stop_apt_daily` | `false` | Stop apt from refreshing package lists in the background (Ubuntu). |

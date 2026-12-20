@@ -44,4 +44,4 @@
 
 - name: include_tasks <|> Disable unattended upgrades
   ansible.builtin.include_tasks: "unattended_upgrades.yml"
-  when: disable_unattended_upgrades
+  when: repositories_disable_unattended_upgrades
