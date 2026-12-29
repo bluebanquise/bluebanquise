@@ -24,6 +24,13 @@ grafana_plugins: []
 
 # Datasources, in Grafana provisioning format
 grafana_datasources: []
+
+# SELinux booleans enabled on RedHat family hosts when SELinux is enabled. The
+# grafana-selinux policy (pulled by the grafana package) confines Grafana: without
+# grafana_can_tcp_connect_prometheus_port, Grafana cannot reach a Prometheus
+# datasource (port 9090 is labeled websm_port_t).
+grafana_sebooleans:
+  - grafana_can_tcp_connect_prometheus_port
 #  - name: prometheus
 #    uid: prometheus
 #    type: prometheus

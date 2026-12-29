@@ -130,6 +130,12 @@ grafana_datasources:
 
 Setting `uid` to the same value as `name` allows dashboards to refer to the datasource either way.
 
+On RedHat family hosts with SELinux enabled, the grafana-selinux policy confines Grafana: the role
+enables the SELinux booleans listed in `grafana_sebooleans`, by default
+`grafana_can_tcp_connect_prometheus_port` (without it, Grafana cannot reach a Prometheus
+datasource). Add the others a datasource needs, for example
+`grafana_can_tcp_connect_postgresql_port` or `grafana_can_tcp_connect_ldap_port`.
+
 Removing a datasource from the list does not remove it from Grafana. To do so, delete it using the
 web interface, or use `deleteDatasources` (see Grafana documentation).
 
@@ -198,6 +204,7 @@ Most of them were grafana.ini sections, now set in `grafana_configuration`:
 | `grafana_ldap_configuration` | `""` | Content of `/etc/grafana/ldap.toml`. Enables LDAP authentication when set. |
 | `grafana_plugins` | `[]` | Plugins to install. |
 | `grafana_datasources` | `[]` | Datasources, in Grafana provisioning format. |
+| `grafana_sebooleans` | `[grafana_can_tcp_connect_prometheus_port]` | SELinux booleans enabled on RedHat family hosts with SELinux enabled. |
 | `grafana_dashboards` | `[]` | Dashboards to download from grafana.com (`dashboard_id`, `revision_id`, `datasource`). |
 | `grafana_dashboards_dir` | `""` | Folder of the Ansible host containing dashboards JSON files to install. |
 | `grafana_firewall_zone` | `bb_services_firewall_zone`, else `public` | Firewall zone to open the Grafana port in. |

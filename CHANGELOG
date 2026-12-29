@@ -4,6 +4,7 @@ Format: <date> - <author (username or mail or both)> - [role] <change descriptio
 
 * To 3.4.2
 
+* 2026-12-29 - oxedions, Ummon - [grafana] 3.1.0: RedHat: enable the SELinux boolean grafana_can_tcp_connect_prometheus_port (new grafana_sebooleans list). On RHEL 10 the grafana-selinux policy kept Grafana from connecting to a Prometheus datasource on port 9090 ("permission denied").
 * 2026-12-14 - santos-lucas - [slurm] add slurm_pam_slurm adoption feature support for Ubuntu Servers.
 * 2026-12-14 - oxedions - [pxe_stack] Fix rhel auto partitioning (wrong parameter)
 * 2026-12-14 - oxedions, Ummon - [pxe_stack] Default auto partitioning (RedHat, Suse, Debian) now reads os_target_disk from the equipment profile, not from the management node.

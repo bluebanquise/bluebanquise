@@ -60,6 +60,16 @@
   tags:
     - package
 
+- name: seboolean <|> Enable selinux booleans
+  ansible.posix.seboolean:
+    name: "{{ item }}"
+    state: true
+    persistent: true
+  loop: "{{ grafana_sebooleans }}"
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - ansible_facts.selinux.status | default('disabled') == "enabled"
+
 # Configuration
 
 - name: template <|> Generate /etc/grafana/grafana.ini

@@ -1,5 +1,5 @@
 ---
-grafana_role_version: 3.0.0
+grafana_role_version: 3.1.0
 
 grafana_packages_to_install:
   - grafana
