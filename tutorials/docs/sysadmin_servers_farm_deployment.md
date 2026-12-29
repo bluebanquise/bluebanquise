@@ -44,8 +44,8 @@ General commands:
 * Load a kernel module : `modprobe mymodule -v`
 * Unload a kernel module : `modprobe -r mymodule`
 * List loaded kernel modules : `lsmod`
-* Check listening processes and port used : `netstat -aut`
-* Get hardware information (use –help for more details) : `inxi` or `dmidecode`
+* Check listening processes and port used : `netstat -autp` (package `net-tools`, not installed by default)
+* Get hardware information (use --help for more details) : `inxi` or `dmidecode`
 * Check network configuration : `ip add`
 * Open a screen : `screen -S sphen`
 * List screens : `screen -ls`
@@ -114,7 +114,7 @@ curl -sk -u $USER:$PASS https://$BMC/redfish/v1/Systems/1 | jq '.Actions'
 
 (inspired from https://gist.github.com/flaviotorres/6e09c16d46ca2a79b131650c6b8c4e7f)
 
-Redfish console can be obtained via ssh. See https://docs.nvidia.com/networking/display/bluefieldbmcv2310/serial+over+lan+(sol) for more details.
+Redfish console can be obtained via ssh. See https://networking-docs.nvidia.com/bluefieldbmc/2601/serial-over-lan for more details.
 
 **RedFish pro tips:**
 
@@ -144,7 +144,7 @@ Redfish console can be obtained via ssh. See https://docs.nvidia.com/networking/
     ```
 
 * **Check the state before acting.** Some BMCs answer an error (`400 Bad Request`) when asking to power on a server already on, or to power off a server already off. Read `PowerState` first in your scripts. Also note that `Reset` is not a valid `ResetType`: use `ForceRestart` (hard reset) or `GracefulRestart` (clean OS reboot).
-* **Boot an ISO without USB stick.** Most BMCs can mount an ISO served over http as a virtual CD-ROM. This is perfect to boot the iPXE iso image (see iPXE part bellow) on a node that refuses to boot over PXE. Find the virtual media device under `Managers/<id>/VirtualMedia` (or `Systems/<id>/VirtualMedia` on some BMCs), then:
+* **Boot an ISO without USB stick.** Most BMCs can mount an ISO served over http as a virtual CD-ROM. This is perfect to boot the iPXE iso image (see iPXE part below) on a node that refuses to boot over PXE. Find the virtual media device under `Managers/<id>/VirtualMedia` (or `Systems/<id>/VirtualMedia` on some BMCs), then:
 
     ```
     curl -sk -u $USER:$PASS -X POST -H 'Content-Type: application/json' \
@@ -176,11 +176,11 @@ Clush usage (if clustershell has been installed on system):
 Few words on vocabulary used:
 
 * To avoid confusion around "server" word, which can be used for software or hardware, we will keep this convention in this tutorial:
-   * a **node** or an **host** refers to a physical or virtual machine with an operating system on it.
+   * a **node** or a **host** refers to a physical or virtual machine with an operating system on it.
    * a **server** refer to a software daemon listening on the network (most of the time via a services mechanism like systemd).
 * A **NIC** is a network interface controller (the thing you plug the Ethernet cable in ツ).
    * Note that on some systems, a NIC can be shared between server mother board and server BMC. See that as a bridge, which involve some specific things. Tip: when debugging PXE, try to avoid this kind of configuration, and use a BMC dedicated link if available. When using a shared NIC, link often goes down during PXE process, which means losing remote console during the important part of the PXE process.
-* The **system administrator**, or sysadmin, will be you, the person in charge of managing the cluster. It is often refered as the "root" or the "sudo" user.
+* The **system administrator**, or sysadmin, will be you, the person in charge of managing the cluster. It is often referred as the "root" or the "sudo" user.
 * Pets and Cattles
   * A pet node is a key node, that you MUST keep healthy and that is considered difficult to reinstall.
   * A cattle node, is a "trashable" node, that you consider non vital to production and that is considered easy to reinstall.
@@ -189,11 +189,11 @@ Few words on vocabulary used:
 
 (Original black and white image from Roger Rössing, otothek_df_roe-neg_0006125_016_Sch%C3%A4fer_vor_seiner_Schafherde_auf_einer_Wiese_im_Harz.jpg)
 
-An cluster can be seen like a sheep flock. The admin sys (shepherd), the management node (shepherd dog), and the worker nodes (sheep). This leads to two types of nodes, like cloud computing: pets (shepherd dog) and cattle (sheep). While the safety of your pets must be absolute for good production, losing cattle is common and considered normal. In HPC (High Performance Computing) for example, most of the time, management node, file system (io) nodes, etc, are considered as pets. On the other hand, compute nodes and login nodes are considered cattle. Same philosophy apply for file systems: some must be safe, others can be faster but “losable”, and users have to understand it and take precautions (backup data).
+A cluster can be seen like a sheep flock. The admin sys (shepherd), the management node (shepherd dog), and the worker nodes (sheep). This leads to two types of nodes, like cloud computing: pets (shepherd dog) and cattle (sheep). While the safety of your pets must be absolute for good production, losing cattle is common and considered normal. In HPC (High Performance Computing) for example, most of the time, management node, file system (io) nodes, etc, are considered as pets. On the other hand, compute nodes and login nodes are considered cattle. Same philosophy apply for file systems: some must be safe, others can be faster but “losable”, and users have to understand it and take precautions (backup data).
 
 ### Basic words
 
-An cluster is an aggregate of physical compute nodes dedicated to perform tasks, hosts resources, or execute intensive calculations.
+A cluster is an aggregate of physical compute nodes dedicated to perform tasks, hosts resources, or execute intensive calculations.
 On some clusters, like HPC clusters, users will be able to login through ssh on dedicated nodes (called login nodes),
 upload their code and data, then compile their code, and launch jobs (calculations) on the cluster.
 
@@ -207,9 +207,9 @@ Most of the time, a cluster is composed of:
 * **Compute nodes** or **worker nodes** (cattle), whose purpose is to provide CPU/GPU resources.
 
 A node is the name given to a server inside a cluster. Nodes are most of the time equipped with a **BMC**
-for Baseboard Management Controller, which is kind of a small server connected on the server motherboard and allow manipulating the server remotely (power on, power off, boot order, status, console, etc.). Legacy BMCs are using IPMI protocal to communicate with, while new generation BMC are using http REST API (RedFish API). Unfortunately, many BMC are also using proprietary APIs. Note that standard BMCs also embed a small webserver, to be able to interact with via a web browser.
+for Baseboard Management Controller, which is kind of a small server connected on the server motherboard and allow manipulating the server remotely (power on, power off, boot order, status, console, etc.). Legacy BMCs are using IPMI protocol to communicate with, while new generation BMC are using http REST API (RedFish API). Unfortunately, many BMC are also using proprietary APIs. Note that standard BMCs also embed a small webserver, to be able to interact with via a web browser.
 
-Sometime, servers are **racked** into a **chassis** that can embed an **CMC** for Chassis Management Controller. Servers and chassis can be
+Sometime, servers are **racked** into a **chassis** that can embed a **CMC** for Chassis Management Controller. Servers and chassis can be
 **racked** into a rack that can embed an **RMC** for Rack Management Controller.
 
 On the **operating system** (OS), a **service** is a software daemon managed by **systemd**. For example, the DHCP server service is in charge of attributing nodes IP addresses on the network depending of their MAC address (each network interface has its own MAC). Another example, the job scheduler, is also used as a service. Etc.
@@ -242,7 +242,7 @@ As said above, management node host multiple basic services needed to run the cl
     </div>
 </div> -->
 
-Small tip: never neglect monitoring, especially during cluster deployment. An healty cluster makes an happy admin, able to play strategy games while the cluster is purring...
+Small tip: never neglect monitoring, especially during cluster deployment. A healthy cluster makes a happy admin, able to play strategy games while the cluster is purring...
 
 ## Cluster description
 
@@ -255,7 +255,7 @@ The cluster structure for this training will be as follows:
 On the hardware side:
 
 * One master node called `odin`.
-* One storage node called `thor`, based one NFS, will be deployed, for /home and /software.
+* One storage node called `thor`, based on NFS, will be deployed, for /home and /software.
 * One external/internal node called `heimdall` for users to login or/and to act as a gateway.
 * Multiple compute nodes, called `valkyries` will then be deployed on the fly via PXE.
 
@@ -287,9 +287,9 @@ will be created on the fly from sources.
 
 * To simplify this tutorial, firewall will be deactivated. You can reactivate it later.
 * We will keep SELinux enforced on RHEL 10 systems. When facing permission denied, try setting SELinux into permissive mode to check if that's the reason, or check selinux logs. I know SELinux can be difficult to deal with, but keeping it enforced also forces you to avoid unexpected dangerous things.
-* If you get `Pane is dead` error during pxe install, most of the time increase RAM to minimum 2 Go or more and it should be ok. Ubuntu deployment needs at least 6 Go ram to succeed (8 Go recommended), but you can lower VM ram after deployment to 1 Go or even less for non management nodes.
-* You can edit files using `vim` which is a powerful tool, but if you feel more comfortable with, use `nano` (`nano myfile.txt`, then edit file, then use `Ctrl+O` to save, and `Ctrl+X` to exit). There is a very nice tutorial online for Vim, investing in it worth it on the long term.
-* Keep cool, and take fresh air when its not working as expected.
+* If you get `Pane is dead` error during pxe install, most of the time increase RAM to minimum 3 Go or more and it should be ok (over the network, the RHEL installer downloads its 800 Mo image into memory). Ubuntu deployment needs at least 6 Go ram to succeed (8 Go recommended), but you can lower VM ram after deployment to 1 Go or even less for non management nodes.
+* You can edit files using `vim` which is a powerful tool, but if you feel more comfortable with, use `nano` (`nano myfile.txt`, then edit file, then use `Ctrl+O` to save, and `Ctrl+X` to exit). There is a very nice tutorial online for Vim, investing in it is worth it on the long term.
+* Keep cool, and take fresh air when it's not working as expected.
 
 ## Management node installation
 
@@ -305,7 +305,7 @@ Partition schema should be the following, without LVM but standard partitions:
 
 Note: you can learn how to use LVMs later.
 
-Be extremely careful with time zone choice. This parameter is more important than it seems as time zone will be set in the kickstart file later, and MUST be the same than the one chosen here when installing `odin`. If you don’t know which one to use, choose Europe/Brussels, the same one chose in the examples of this document.
+Be extremely careful with time zone choice. This parameter is more important than it seems as time zone will be set in the kickstart file later, and MUST be the same than the one chosen here when installing `odin`. If you don’t know which one to use, choose Europe/Brussels, the same one chosen in the examples of this document.
 After install and reboot, disable firewall:
 
 **If RHEL system:**
@@ -315,7 +315,7 @@ systemctl disable firewalld
 systemctl stop firewalld
 ```
 
-**If Ubuntu system**, nothing to do, UFW is not installed by default.
+**If Ubuntu system**, nothing to do, UFW is installed but not active by default.
 
 Now change hostname to `odin` (need to login again to see changes):
 
@@ -335,7 +335,7 @@ We will use **NetworkManager** to handle network. `nmcli` is the command to inte
     </div>
 </div> -->
 
-Note about NetworkManager: some say its bad, some say its good. It depends of admin tastes. Use it if you feel confortable with it, or use systemd-networkd if you prefer. Remember that some advanced hardware like Infiniband would prefer NetworkManager for some specific features.
+Note about NetworkManager: some say its bad, some say its good. It depends of admin tastes. Use it if you feel comfortable with it, or use systemd-networkd if you prefer. Remember that some advanced hardware like Infiniband would prefer NetworkManager for some specific features.
 
 **If RHEL system**, NetworkManager is already installed.
 
@@ -358,11 +358,21 @@ systemctl disable systemd-networkd
 reboot
 ```
 
+Note: until this switch, every boot of Ubuntu waits about 2 minutes on a NIC that gets no DHCP answer (`systemd-networkd-wait-online`, visible on the console). This is not a failure.
+
+On Ubuntu, after the reboot, NetworkManager gives generic names to the connections (`Wired connection 1`, `Wired connection 2`, etc.). Rename them after their NIC, as the rest of this tutorial uses NIC names (and firewalld only handles renamed, saved connections). Check which connection belongs to which NIC in the DEVICE column of `nmcli con show`, for example here:
+
+```
+nmcli connection modify "Wired connection 1" connection.id enp0s3
+nmcli connection modify "Wired connection 2" connection.id enp0s8
+```
+
 Assuming main NIC name is `enp0s3`, to set `10.10.0.1/16` IP and subnet on it, use the following commands:
 
 ```
 nmcli con mod enp0s3 ipv4.addresses 10.10.0.1/16
 nmcli con mod enp0s3 ipv4.method manual
+nmcli con mod enp0s3 connection.autoconnect yes
 nmcli con up enp0s3
 ```
 
@@ -427,7 +437,7 @@ apt update
 apt install firewalld
 ```
 
-Also on Ubuntu, make sure ugw is disabled:
+Also on Ubuntu, make sure ufw is disabled:
 
 ```
 ufw disable
@@ -472,7 +482,7 @@ Finally, restart firewalld to ensure all configuration is persistent:
 systemctl restart firewalld
 ```
 
-From now, our management node acts as a gateway for all other clients on the cluster network.
+From now, our management node acts as a gateway for all other clients on the cluster network. On Ubuntu, NetworkManager applies the new zone of a connection only when it is activated again: run `nmcli con up enp0s8`, then check with `firewall-cmd --get-active-zones` that `enp0s8` is in the external zone.
 
 ### Setup basic repositories
 
@@ -505,7 +515,7 @@ Copy full iso (will be needed later for PXE), and use the database already on th
 
 ```
 mkdir -p /var/www/html/repositories/AlmaLinux/10/x86_64/os/
-cp -a /mnt/* /var/www/html/repositories/AlmaLinux/10/x86_64/os/
+cp -a /mnt/. /var/www/html/repositories/AlmaLinux/10/x86_64/os/
 restorecon -r /var/www/html/
 ```
 
@@ -523,6 +533,13 @@ restorecon -r /var/www/html/
 mkdir -p /var/www/html/repositories/AlmaLinux/10/x86_64/os/
 mount /dev/cdrom /var/www/html/repositories/AlmaLinux/10/x86_64/os/
 restorecon -r /var/www/html/
+```
+
+Note: with ways 2 and 3, the mount does not survive a reboot of `odin`. Add it to `/etc/fstab` to make it permanent (way 3 here, for way 2 use the iso file path and `loop,ro` options):
+
+```
+echo "/dev/cdrom /var/www/html/repositories/AlmaLinux/10/x86_64/os/ iso9660 ro 0 0" >> /etc/fstab
+systemctl daemon-reload
 ```
 
 Now, indicate the server the repository position (here local disk). To do so, edit the file `/etc/yum.repos.d/os.repo` and add:
@@ -595,7 +612,7 @@ umount /mnt
 
 Note: check https://releases.ubuntu.com/26.04/ to get the latest point release iso (26.04.1, 26.04.2, etc.). We rename it so the rest of this tutorial does not depend on the point release.
 
-#### Custom repositorie (both RHEL and Ubuntu)
+#### Custom repository (both RHEL and Ubuntu)
 
 ##### RHEL 
 
@@ -821,6 +838,8 @@ kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
 
 If no error is displayed, configuration is valid. Kea also checks that the listened interface exists, so make sure `enp0s3` matches your NIC name.
 
+Note: on Ubuntu, run this check as the `_kea` user: `sudo -u _kea kea-dhcp4 -t /etc/kea/kea-dhcp4.conf`. The `/etc/kea` folder belongs to `_kea`, and the AppArmor profile of Kea does not let root enter it (the check then fails with `Unable to open file`).
+
 Finally, start and enable the dhcp service:
 
 <!-- <div class="comment-tile">
@@ -899,7 +918,7 @@ dnf install bind
 
 Configuration includes 3 files: main configuration file, forward file, and reverse file. (You can separate files into more if you wish, not needed here).
 
-Main configuration file is `/etc/named.conf` for RedHat, and should be as follow (we are creating an recursive DNS for our cluster, refer to Bind9 documentation for more details):
+Main configuration file is `/etc/named.conf` for RedHat, and should be as follow (we are creating a recursive DNS for our cluster, refer to Bind9 documentation for more details):
 
 ```
 options {
@@ -1049,14 +1068,14 @@ mkdir -p /var/cache/bind/dynamic
 chown -R bind:bind /var/cache/bind
 ```
 
-Main configuration file is `/etc/bind/named.conf` for Ubuntu, and should be as follow (we are creating an recursive DNS for our cluster, refer to Bind9 documentation for more details).
+Main configuration file is `/etc/bind/named.conf` for Ubuntu, and should be as follow (we are creating a recursive DNS for our cluster, refer to Bind9 documentation for more details).
 
 ```
 ## This is the primary configuration file for the BIND DNS server named.
 
 include "/etc/bind/named.conf.options";
 include "/etc/bind/named.conf.local";
-include "/etc/bind/named.conf.default-zones";
+include "/etc/bind/named.conf.root-hints";
 ```
 
 Now create/edit file /etc/bind/named.conf.options to have it this way:
@@ -1107,10 +1126,6 @@ logging {
 Now create file /etc/bind/named.conf.local with the following content:
 
 ```
-## Local server zones
-
-include "/etc/bind/zones.rfc1918";
-
 ## Forward zones
 
 zone "cluster.local" IN {
@@ -1223,7 +1238,7 @@ An alternative or in complement to DNS, most system administrators setup an host
 The hosts file allows to resolve locally which ip belongs to which hostname if written inside. For small clusters, it can fully replace the DNS.
 On large cluster, most system administrators write inside at least key or critical hostnames and ip and uses a DNS.
 
-Lets create our hosts file. Edit `/etc/hosts` file and have it match the following:
+Let's create our hosts file. Edit `/etc/hosts` file and have it match the following:
 
 ```
 127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
@@ -1237,6 +1252,8 @@ Lets create our hosts file. Edit `/etc/hosts` file and have it match the followi
 ```
 
 You can now try to stop DNS server and check that now, even with the DNS stopped, we can resolve and ping `odin`.
+
+Then start the DNS server again (`systemctl start named`): the other nodes will need it.
 
 ### Time server
 
@@ -1259,9 +1276,9 @@ apt install chrony tzdata
 Configuration file is `/etc/chrony.conf` for RHEL or `/etc/chrony/chrony.conf` for Ubuntu, for both client or/and server configuration, as chrony can act as both client and server at the same time (see time synchronisation as a chain).
 
 We will configure it to allow the local network to query time from this server.
-Also, because this is a poor clock source, we use a stratum 12 (the bigger the stratum number, the badder time source is). This is purely virtual here, but idea is: if a client can reach multiple time servers, then it will sync with the higest stratum one available.
+Also, because this is a poor clock source, we use a stratum 12 (the bigger the stratum number, the badder time source is). This is purely virtual here, but idea is: if a client can reach multiple time servers, then it will sync with the lowest stratum one available.
 
-The file content should be as bellow:
+The file content should be as below:
 
 ```
 # Define local clock as a bad clock
@@ -1385,7 +1402,7 @@ systemctl restart tftpd-hpa
 
 The `--secure` option makes the tftp server consider `/var/lib/tftpboot` as its root folder: a node asking for file `snponly.efi` will receive `/var/lib/tftpboot/snponly.efi`.
 
-Tip: to test the tftp server, install a tftp client (`dnf install tftp` or `apt install tftp-hpa`), and try to download a file from the server (once we have built the iPXE roms bellow):
+Tip: to test the tftp server, install a tftp client (`dnf install tftp` or `apt install tftp-hpa`), and try to download a file from the server (once we have built the iPXE roms below):
 
 ```
 cd /tmp
@@ -1407,9 +1424,9 @@ We will build our own ipxe roms, and include our own init script.
     </div>
 </div> -->
 
-Small tip: ipxe allows you to build raw roms (the ones we will use in this tutorial), but also iso or usb image that contains the rom. This is VERY (VERY!!!!) useful when you need to boot a stupidely made node with a weird BIOS or some network cards that does not boot over PXE.
+Small tip: ipxe allows you to build raw roms (the ones we will use in this tutorial), but also iso or usb image that contains the rom. This is VERY (VERY!!!!) useful when you need to boot a stupidly made node with a weird BIOS or some network cards that does not boot over PXE.
 
-Lets install few packages first.
+Let's install few packages first.
 
 **If RHEL system**
 
@@ -1424,7 +1441,7 @@ dnf install git xz-devel -y
 apt install build-essential git liblzma-dev -y
 ```
 
-Now, lets grab latest ipxe version from git.
+Now, let's grab latest ipxe version from git.
 Clone the ipxe repository into `/root/ipxe`:
 
 ```
@@ -1433,8 +1450,8 @@ cd /root/ipxe
 git clone https://github.com/ipxe/ipxe.git .
 ```
 
-Lets create our ipxe script, that will display a nice ascii art, so we can see it loading, and that will target the file we want.
-To create something simple, lets target the file `http://${next-server}/boot.ipxe` at boot.
+Let's create our ipxe script, that will display a nice ascii art, so we can see it loading, and that will target the file we want.
+To create something simple, let's target the file `http://${next-server}/boot.ipxe` at boot.
 
 Create file `/root/ipxe/src/our_script.ipxe` with the following content:
 
@@ -1513,7 +1530,9 @@ make -j 4 bin/undionly.kpxe EMBED=our_script.ipxe DEBUG=intel,dhcp,vesafb
 ```
 
 Important note: we built here 3 roms. 2 for EFI systems, 1 for legacy systems.
-The default EFI one is ipxe.efi. But experience has proven that the snponly.ipxe rom is nearly all the time compatible with hardware, so we will use that one here.
+The default EFI one is ipxe.efi. But experience has proven that the snponly.efi rom is nearly all the time compatible with hardware, so we will use that one here.
+
+Note: these roms are not signed. If Secure Boot is enabled on a node (often the default on recent servers, and on some VMs), its firmware will refuse to load them (`Access Denied -- rejected probably by Secure Boot` on the console). For this tutorial, disable Secure Boot in the BIOS of the nodes.
 
 And finally copy these files into the `/var/lib/tftpboot/` folder so that tftp server
 can provide them to the nodes booting.
@@ -1531,14 +1550,14 @@ On RHEL, also ensure files have the correct SELinux context:
 restorecon -rv /var/lib/tftpboot/
 ```
 
-Remember the tip about iPXE iso images? Lets build one now, it may save your day later. This iso contains our script, and can be used to boot a node over the network even if its network card cannot PXE boot: burn it on an USB stick, or mount it as a virtual CD-ROM using the BMC (see RedFish tips in the Useful commands part).
+Remember the tip about iPXE iso images? Let's build one now, it may save your day later. This iso contains our script, and can be used to boot a node over the network even if its network card cannot PXE boot: burn it on an USB stick, or mount it as a virtual CD-ROM using the BMC (see RedFish tips in the Useful commands part).
+
+Building an iso requires a few more packages: `dnf install mtools xorriso syslinux` or `apt install mtools xorriso isolinux` (if a package is missing from your RHEL repositories, look into the EPEL repository).
 
 ```
 make -j 4 bin-x86_64-efi/ipxe.iso EMBED=our_script.ipxe
 cp bin-x86_64-efi/ipxe.iso /var/www/html/ipxe.iso
 ```
-
-Note: building an iso requires a few more packages: `dnf install mtools xorriso` or `apt install mtools xorriso` (if a package is missing from your RHEL repositories, look into the EPEL repository).
 
 #### iPXE chain
 
@@ -1652,6 +1671,15 @@ ln -s ../nodes_groups/group_storage.ipxe thor.ipxe
 Note: it is important that link are relative: you have to cd into nodes directory,
 and create the link from here with a relative path.
 
+Do the same for the other nodes of the cluster (for now, they all use this storage group):
+
+```
+cd /var/www/html/nodes/
+ln -s ../nodes_groups/group_storage.ipxe heimdall.ipxe
+ln -s ../nodes_groups/group_storage.ipxe valkyrie01.ipxe
+ln -s ../nodes_groups/group_storage.ipxe valkyrie02.ipxe
+```
+
 To summarize, chain will be the following: `DHCP (Kea) -> TFTP -> {undionly.kpxe|snponly.efi} -> HTTP -> boot.ipxe -> thor.ipxe (group_storage.ipxe)` .
 
 We now need to provide the auto-installation files. Structure is different between RHEL and Ubuntu.
@@ -1672,14 +1700,14 @@ node. Create it, without passphrase:
 ssh-keygen -N "" -t Ed25519
 ```
 
-And get the content of the public key file `/root/.ssh/id_ed25519.pub`, we will use it just bellow to generate the
+And get the content of the public key file `/root/.ssh/id_ed25519.pub`, we will use it just below to generate the
 kickstart file. For example, content of mine is:
 
 ```
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqpyyh44Hz3gvhISaIE9yJ/ao8fBLNo7qwPJcYjQdIl root@odin.cluster.local
 ```
 
-Now we need an sha512 password hash. Generate one using the following command (it will ask for the password):
+Now we need an sha512 password hash. Generate one using the following command (it will ask for the password). On a minimal RHEL install, the `openssl` command is not installed: install it first with `dnf install openssl`.
 
 ```
 openssl passwd -6
@@ -1687,7 +1715,7 @@ openssl passwd -6
 
 Note: older tutorials use a python `crypt` module command for this. This module was removed from recent Python versions (3.13 and above), so this command does not work anymore on recent distributions.
 
-And keep it somewhere (for example, `$6$7zvrwimYcypA8JWc$5GWYVF7zrI5eorsPN8IUT1n/Gmjpkic7h2cCbFVxbkqJeG0/kmJsYw6EN9oX3NQ34duwW7qAmOI13Y/0v5oHn.` is for `root` as password, which is not secure but ok for training purpose), we will use it just bellow to generate the kickstart file.
+And keep it somewhere (for example, `$6$7zvrwimYcypA8JWc$5GWYVF7zrI5eorsPN8IUT1n/Gmjpkic7h2cCbFVxbkqJeG0/kmJsYw6EN9oX3NQ34duwW7qAmOI13Y/0v5oHn.` is for `root` as password, which is not secure but ok for training purpose), we will use it just below to generate the kickstart file.
 
 Then, create the kickstart file `/var/www/html/nodes_groups/group_storage.kickstart.cfg`
 dedicated to storage group, with the following minimal content:
@@ -1730,10 +1758,10 @@ network --hostname=localhost.localdomain
 # SELinux
 selinux --enforcing
 
-# Firwalld
+# Firewalld
 firewall --disabled
 
-##### Partitionning
+##### Partitioning
 
 # Bootloader configuration
 bootloader --append="" --location=mbr
@@ -1798,7 +1826,7 @@ node. Create it, without passphrase:
 ssh-keygen -N "" -t Ed25519
 ```
 
-And get the content of the public key file `/root/.ssh/id_ed25519.pub`, we will use it just bellow to generate the
+And get the content of the public key file `/root/.ssh/id_ed25519.pub`, we will use it just below to generate the
 kickstart file. For example, content of mine is:
 
 ```
@@ -1813,7 +1841,7 @@ openssl passwd -6
 
 Note: older tutorials use a python `crypt` module command for this. This module was removed from recent Python versions (3.13 and above), so this command does not work anymore on recent distributions.
 
-And keep it somewhere (for example, `$6$7zvrwimYcypA8JWc$5GWYVF7zrI5eorsPN8IUT1n/Gmjpkic7h2cCbFVxbkqJeG0/kmJsYw6EN9oX3NQ34duwW7qAmOI13Y/0v5oHn.` is for `root` as password, which is not secure but ok for training purpose), we will use it just bellow to generate the user-data file.
+And keep it somewhere (for example, `$6$7zvrwimYcypA8JWc$5GWYVF7zrI5eorsPN8IUT1n/Gmjpkic7h2cCbFVxbkqJeG0/kmJsYw6EN9oX3NQ34duwW7qAmOI13Y/0v5oHn.` is for `root` as password, which is not secure but ok for training purpose), we will use it just below to generate the user-data file.
 
 Now create a dedicated folder for our group:
 
@@ -1866,6 +1894,7 @@ Few notes:
 * If anything happen wrong, installer automatically fallback to interactive installation mode. You will have to change shell and investigate into installer logs to find issue. This is not always easy as installer logs huge.
 * If serial console is wrong, installer will fallback on interactive installation mode.
 * If installer hang without errors, let it some time. Some steps try some connection and wait for timeout before continuing.
+* Once deployed, a node with a NIC that gets no DHCP answer (like `heimdall`'s user NIC) waits about 2 minutes at every boot (`systemd-networkd-wait-online`). This is not a failure: the node comes up after this delay.
 
 Other notes:
 * The ssh public key here will allow us to ssh on the remote hosts without having to provide a password.
@@ -1945,7 +1974,14 @@ Tip: on real servers, use the BMC to force a single PXE boot before resetting th
 
 Now that other nodes are deployed and reachable over ssh, it is time to configure client side on them.
 
-We will use clustershell (clush) a lot, as it allows to manipulate a lot of hosts over ssh at the same time. You can install clustershell either via packages (EPEL for RHEL, natively for Ubuntu) either via pip.
+We will use clustershell (clush) a lot, as it allows to manipulate a lot of hosts over ssh at the same time. You can install clustershell either via packages (EPEL for RHEL, natively for Ubuntu) either via pip. On RHEL, `odin` reaches the web, so add the EPEL repository and install it:
+
+```
+dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
+dnf install -y clustershell
+```
+
+On Ubuntu: `apt install clustershell`.
 
 #### Set hostname
 
@@ -2003,12 +2039,12 @@ dnf install wget -y
 ```
 
 A simpler way can be also to copy `odin` repositories files directly on clients, and do all in parallel using clush.
-Lets redo it, this time faster:
+Let's redo it, this time faster:
 
 ```
 clush -bw thor,heimdall,valkyrie[01-02] 'cp -a /etc/yum.repos.d/ /root/yum.repos.d.backup'
 clush -bw thor,heimdall,valkyrie[01-02] 'rm -f /etc/yum.repos.d/*.repo'
-clush -w thor,heimdall,valkyrie[01-02] --copy /etc/yum.repos.d/* --dest /etc/yum.repos.d/
+clush -w thor,heimdall,valkyrie[01-02] --copy /etc/yum.repos.d/os.repo /etc/yum.repos.d/extra.repo --dest /etc/yum.repos.d/
 clush -bw thor,heimdall,valkyrie[01-02] 'dnf clean all'
 clush -bw thor,heimdall,valkyrie[01-02] 'dnf update -y'
 clush -bw thor,heimdall,valkyrie[01-02] 'dnf install wget -y'
@@ -2058,7 +2094,7 @@ You can also simply upload the file from `odin` on clients, using clush.
 
 #### Time client
 
-On each client, ensure time server is `odin` sp that our cluster is time synchronised.
+On each client, ensure time server is `odin` so that our cluster is time synchronised.
 
 Install needed packages:
 
@@ -2074,7 +2110,7 @@ apt install chrony
 dnf install chrony
 ```
 
-Configuration file is `/etc/chrony.conf` for RHEL or `/etc/chrony/chrony.conf` for Ubuntu. The file content should be as bellow:
+Configuration file is `/etc/chrony.conf` for RHEL or `/etc/chrony/chrony.conf` for Ubuntu. The file content should be as below:
 
 ```
 # Source server to bind to
@@ -2191,10 +2227,10 @@ Edit `/etc/exports` file, and add the 2 exported folders with good parameters:
 Simply put, we ask here nfs-server to export both directories, restricted only to the
 10.10.0.0/16 subnet. Note that one is `rw` (read/write), the other is `ro` (read only).
 
-Start now the nfs-server:
+Start now the nfs-server (restart, as on Ubuntu it was already started at package installation, without our exports):
 
 ```
-systemctl start nfs-server
+systemctl restart nfs-server
 systemctl enable nfs-server
 ```
 
@@ -2256,12 +2292,12 @@ so that the exported folders are available on each nodes where users interact.
 
 ## Users
 
-To have users on the cluster, you need to have the users registered on each node, with same pid and same group gid.
+To have users on the cluster, you need to have the users registered on each node, with same uid and same group gid.
 
 There are multiple ways to synchronize users on a cluster of nodes. Popular tools are based on Ldap or Ad.
 However, this is out of the scope of this tutorial, and so we will manage users manually on our small cluster.
 
-To generate a user with a fix pid and fix gid, use the following commands on `heimdall` login node:
+To generate a user with a fix uid and fix gid, use the following commands on `heimdall` login node:
 
 ```
 groupadd -g 2001 myuser
@@ -2328,7 +2364,7 @@ To setup an GPU, you need to:
 
 You can then install CUDA build and runtime environment on a shared space, or on each nodes, as you wish.
 
-Lets do that step by step.
+Let's do that step by step.
 
 ### Ensure kernel do not crash
 
@@ -2443,16 +2479,10 @@ Install needed kernel headers (the `kernel-devel-matched` package installs the k
 dnf install -y kernel-devel-matched kernel-headers
 ```
 
-And install driver. Recent GPUs (Turing generation and newer) use the open kernel modules:
+And install driver. This tutorial targets recent data center GPUs (Turing generation and newer), which use the open kernel modules:
 
 ```
 dnf install -y nvidia-open
-```
-
-While older GPUs (Maxwell, Pascal, Volta) need the proprietary kernel modules:
-
-```
-dnf install -y cuda-drivers
 ```
 
 Note: on RHEL 10, the driver is installed directly from packages. The `dnf module install nvidia-driver:...` commands found in older documentations are for RHEL 8 and 9.
@@ -2486,7 +2516,7 @@ Just a quick pro and cons on all PXE solutions:
     * Light installer
   * Cons:
     * Lack of documentation
-    * Some missing key features in preseed autoinstall (like support for multiple NICs, you need to manually define wich one to use)
+    * Some missing key features in preseed autoinstall (like support for multiple NICs, you need to manually define which one to use)
 * OpenSuse Leap:
   * Pros:
     * Nice and modern installer (Agama, since Leap 16)
