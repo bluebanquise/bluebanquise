@@ -1,0 +1,11 @@
+#!/bin/bash
+TIME_OF_GRACE={{ podman_watchdog_time_grace }} # Minutes
+podman pod ps --filter status=degraded --format '{{ '{{' }}.ID{{ '}}' }} {{ '{{' }}.Name{{ '}}' }}' | while read -r pod_id pod_name; do
+    created_sec=$(podman pod inspect "${pod_name}" --format '{{ '{{' }}.Created.Unix{{ '}}' }}')
+    age_minutes=$(( ($(date +%s) - created_sec) / 60 ))
+    if [ "$age_minutes" -ge "$TIME_OF_GRACE" ]; then
+        echo "[podman-watchdog] Deleting pod ${pod_name} as Degraded and age ${age_minutes}>${TIME_OF_GRACE} minutes."
+        podman pod kill -s 9 "${pod_name}" 2>/dev/null
+    fi
+done
+exit 0
