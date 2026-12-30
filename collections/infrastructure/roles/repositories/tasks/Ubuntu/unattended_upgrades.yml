@@ -1,0 +1,37 @@
+---
+- name: copy <|> Turn off periodic apt actions
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "0";
+      APT::Periodic::Unattended-Upgrade "0";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: service_facts <|> Gather service facts
+  ansible.builtin.service_facts:
+
+- name: systemd_service <|> Stop and disable the unattended-upgrades service
+  ansible.builtin.systemd_service:
+    name: unattended-upgrades
+    state: stopped
+    enabled: false
+  when: "'unattended-upgrades.service' in ansible_facts.services"
+
+- name: systemd_service <|> Stop and disable apt background timers
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop:
+    - apt-daily.timer
+    - apt-daily-upgrade.timer
+  when: repositories_disable_unattended_upgrades_stop_apt_daily | bool
+
+- name: apt <|> Purge the unattended-upgrades package
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: absent
+    purge: true
+  when: repositories_disable_unattended_upgrades_purge | bool

@@ -1,5 +1,5 @@
 ---
-repositories_role_version: 1.4.1
+repositories_role_version: 1.5.0
 
 _repositories_network_name: >-
   {{ repositories_network | default(
