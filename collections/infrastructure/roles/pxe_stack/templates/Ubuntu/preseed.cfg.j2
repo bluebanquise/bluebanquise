@@ -97,7 +97,7 @@ d-i partman/confirm_nooverwrite boolean true
 #d-i passwd/root-password-again password r00tme
 d-i passwd/root-login boolean true
 d-i passwd/make-user boolean false
-id-i passwd/root-password-crypted password {{hostvars[groups[item][0]]['authentication_root_password_sha512']}}
+d-i passwd/root-password-crypted password {{hostvars[groups[item][0]]['authentication_root_password_sha512']}}
 #d-i passwd/user-fullname string root User
 #d-i passwd/username string root
 #d-i passwd/user-password password insecure
